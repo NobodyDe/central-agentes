@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  "@prisma/client": true
+  "@prisma/engines": true
+  prisma: true
+
+catalog:
+  typescript: 6.0.3
+  zod: ^4.6.7
+  vitest: ^5.1.2
