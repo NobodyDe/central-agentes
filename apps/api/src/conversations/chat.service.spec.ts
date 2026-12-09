@@ -1,4 +1,4 @@
-import type { ChatRequest } from "@central-agentes/contracts";
+import type { ChatRequest, MessageMetadata } from "@central-agentes/contracts";
 import {
   ConflictException,
   Logger,
@@ -124,6 +124,14 @@ const readAll = async (
   }
 };
 
+// Status que o cliente vê na metadata do chunk `finish`.
+const finishStatus = (chunks: UIMessageChunk[]) => {
+  const finish = chunks.find((chunk) => chunk.type === "finish");
+  return finish?.type === "finish"
+    ? (finish.messageMetadata as MessageMetadata | undefined)?.status
+    : undefined;
+};
+
 const streamedText = (chunks: UIMessageChunk[]): string =>
   chunks
     .map((chunk) => (chunk.type === "text-delta" ? chunk.delta : ""))
@@ -203,6 +211,7 @@ describe("ChatService.reply", () => {
     );
 
     expect(streamedText(chunks)).toBe("Olá");
+    expect(finishStatus(chunks)).toBe("completa");
     expect(messages.create).toHaveBeenCalledWith({
       id: "m1",
       conversationId: "c1",
@@ -263,10 +272,12 @@ describe("ChatService.reply", () => {
       streamingModel([...text("Olá"), { type: "error", error: apiError(503) }]),
     );
 
-    await readAll(
+    const chunks = await readAll(
       await service.reply("c1", request(), new AbortController().signal),
     );
 
+    // O cliente vê o mesmo status que fica no banco.
+    expect(finishStatus(chunks)).toBe("erro");
     const input = await recorded(llmCalls);
     expect(input.status).toBe("erro");
     expect(input.errorCode).toBe("provider_unavailable");

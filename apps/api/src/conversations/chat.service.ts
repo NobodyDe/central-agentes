@@ -180,7 +180,8 @@ export class ChatService {
         if (part.type !== "finish") return undefined;
         usage = part.totalUsage;
         return {
-          status: "completa",
+          // Após um chunk de erro o SDK ainda emite `finish`.
+          status: failure === undefined ? "completa" : "erro",
           model: agent.modelId,
           usage: usageSummary(usage),
         };
