@@ -1,12 +1,11 @@
 import type { Agent } from "@central-agentes/contracts";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useAgents, useModels } from "../agents/agents-api";
 import { AgentCard } from "../agents/components/agent-card";
 import { AgentFormSheet } from "../agents/components/agent-form-sheet";
-import { useCreateConversation } from "../chat/chat-api";
+import { useStartChat } from "../chat/chat-api";
 
 export function MenuAgentsPage() {
   const agents = useAgents();
@@ -14,16 +13,12 @@ export function MenuAgentsPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Agent | undefined>();
   const [chatError, setChatError] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const createConversation = useCreateConversation();
+  const { startChat, isPending: chatPending } = useStartChat();
 
   async function openChat(agent: Agent) {
     setChatError(null);
     try {
-      const created = await createConversation.mutateAsync({
-        agentId: agent.id,
-      });
-      navigate(`/chat/${created.id}`);
+      await startChat(agent.id);
     } catch (error) {
       setChatError(
         error instanceof Error
@@ -92,6 +87,7 @@ export function MenuAgentsPage() {
               modelLabel={modelLabel(agent.modelId)}
               onEdit={() => openEdit(agent)}
               onChat={() => openChat(agent)}
+              chatDisabled={chatPending}
             />
           ))}
         </div>

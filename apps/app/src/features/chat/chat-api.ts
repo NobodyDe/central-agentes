@@ -6,6 +6,8 @@ import {
   conversationSummarySchema,
 } from "@central-agentes/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
+import { useNavigate } from "react-router";
 import { z } from "zod";
 import { apiGet, apiSend } from "@/lib/api-client";
 
@@ -24,6 +26,26 @@ export function useCreateConversation() {
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["conversations"] }),
   });
+}
+
+// Cria a conversa e abre /chat/:id. Ignora chamadas enquanto uma está em curso.
+export function useStartChat() {
+  const createConversation = useCreateConversation();
+  const navigate = useNavigate();
+  const inFlight = useRef(false);
+
+  async function startChat(agentId: string) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      const created = await createConversation.mutateAsync({ agentId });
+      navigate(`/chat/${created.id}`);
+    } finally {
+      inFlight.current = false;
+    }
+  }
+
+  return { startChat, isPending: createConversation.isPending };
 }
 
 export function useConversationMessages(id: string) {

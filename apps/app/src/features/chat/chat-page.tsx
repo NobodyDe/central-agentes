@@ -5,7 +5,7 @@ import { AgentFormSheet } from "../agents/components/agent-form-sheet";
 import {
   useConversationMessages,
   useConversations,
-  useCreateConversation,
+  useStartChat,
 } from "./chat-api";
 import { ChatSidebar } from "./components/chat-sidebar";
 import { ConversationView } from "./components/conversation-view";
@@ -26,14 +26,9 @@ export function ChatPage() {
   const { conversationId } = useParams();
   const navigate = useNavigate();
   const conversations = useConversations();
-  const createConversation = useCreateConversation();
+  const { startChat } = useStartChat();
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [agentSheetOpen, setAgentSheetOpen] = useState(false);
-
-  async function startChat(agentId: string) {
-    const created = await createConversation.mutateAsync({ agentId });
-    navigate(`/chat/${created.id}`);
-  }
 
   const chats = (conversations.data ?? []).map(toChatAgentItem);
 

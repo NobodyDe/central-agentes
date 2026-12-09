@@ -1,5 +1,4 @@
 import { Streamdown } from "streamdown";
-import { cn } from "@/lib/utils";
 import type { ChatUIMessage } from "../types";
 
 type MessageItemProps = {
@@ -26,6 +25,8 @@ export function MessageItem({ message, isStreaming }: MessageItemProps) {
       ? STATUS_LABEL[status]
       : null;
 
+  if (message.role === "assistant" && !text) return null;
+
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -38,17 +39,8 @@ export function MessageItem({ message, isStreaming }: MessageItemProps) {
 
   return (
     <div className="flex justify-start">
-      <div
-        className={cn(
-          "max-w-[80%] min-w-0 rounded-2xl bg-muted px-4 py-2 text-sm",
-          !text && "text-muted-foreground",
-        )}
-      >
-        {text ? (
-          <Streamdown isAnimating={isStreaming}>{text}</Streamdown>
-        ) : (
-          <span>{isStreaming ? "Pensando..." : "(sem resposta)"}</span>
-        )}
+      <div className="max-w-[80%] min-w-0 rounded-2xl bg-muted px-4 py-2 text-sm">
+        <Streamdown isAnimating={isStreaming}>{text}</Streamdown>
         {statusLabel && (
           <p className="mt-1 text-xs italic text-muted-foreground">
             {statusLabel}

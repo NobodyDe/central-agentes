@@ -19,6 +19,9 @@ export function MessageList({
   const last = messages.at(-1);
   const lastLength = last?.parts.length ?? 0;
   const hasError = error !== undefined;
+  const lastHasText =
+    last?.role === "assistant" &&
+    last.parts.some((part) => part.type === "text" && part.text !== "");
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rola ao chegar mensagem, trecho novo ou erro
   useEffect(() => {
@@ -40,6 +43,9 @@ export function MessageList({
             isStreaming={isStreaming && message.id === last?.id}
           />
         ))}
+        {isStreaming && !lastHasText && (
+          <p className="text-sm text-muted-foreground">Pensando…</p>
+        )}
         {error && (
           <div
             role="alert"

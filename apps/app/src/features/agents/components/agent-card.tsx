@@ -15,6 +15,7 @@ type AgentCardProps = {
   modelLabel: string;
   onEdit: () => void;
   onChat: () => void;
+  chatDisabled?: boolean;
 };
 
 export function AgentCard({
@@ -22,6 +23,7 @@ export function AgentCard({
   modelLabel,
   onEdit,
   onChat,
+  chatDisabled = false,
 }: AgentCardProps) {
   return (
     <Card>
@@ -44,7 +46,12 @@ export function AgentCard({
       </CardHeader>
       <div className="flex items-center justify-between gap-2 px-4">
         <Badge variant="secondary">{modelLabel}</Badge>
-        <Button type="button" size="sm" onClick={onChat}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={onChat}
+          disabled={chatDisabled}
+        >
           <MessageSquareIcon />
           Conversar
         </Button>
