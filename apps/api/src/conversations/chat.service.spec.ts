@@ -506,6 +506,71 @@ describe("ChatService.reply", () => {
     await recorded(llmCalls);
   });
 
+  it("janela de histórico começa numa pergunta: descarta respostas no início", async () => {
+    const { messages, llmCalls, model, service } = setup(
+      streamingModel([
+        ...text("Olá"),
+        { type: "text-end", id: "t1" },
+        finish(),
+      ]),
+    );
+    const reply = (id: string, text: string) =>
+      userRow({
+        id,
+        role: "assistant",
+        parts: [{ type: "text", text }],
+        metadata: { model: "groq:openai/gpt-oss-120b" },
+      });
+    messages.listLatest.mockResolvedValue([
+      reply("a0", "Resposta cortada"),
+      reply("a1", "Outra resposta cortada"),
+      userRow({ id: "u1", parts: [{ type: "text", text: "Antes" }] }),
+      reply("a2", "Resposta"),
+      userRow(),
+    ]);
+
+    await readAll(
+      await service.reply("c1", request(), new AbortController().signal),
+    );
+
+    const prompt = model.doStreamCalls[0]?.prompt ?? [];
+    expect(prompt.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(JSON.stringify(prompt)).not.toContain("cortada");
+    await recorded(llmCalls);
+  });
+
+  it("falha ao gravar a resposta: loga sem o texto, não relança e o stream termina", async () => {
+    const { llmCalls, service } = setup(
+      streamingModel([
+        ...text("Olá"),
+        { type: "text-end", id: "t1" },
+        finish(),
+      ]),
+    );
+    llmCalls.record.mockRejectedValue(
+      Object.assign(
+        new Error("Unique constraint failed: parts = Oi texto-da-conversa"),
+        { name: "PrismaClientKnownRequestError", code: "P2002" },
+      ),
+    );
+
+    const chunks = await readAll(
+      await service.reply("c1", request(), new AbortController().signal),
+    );
+
+    expect(finishStatus(chunks)).toBe("completa");
+    await vi.waitFor(() =>
+      expect(Logger.prototype.error).toHaveBeenCalledTimes(1),
+    );
+    const line = String(vi.mocked(Logger.prototype.error).mock.calls[0]?.[0]);
+    for (const expected of ["c1", "PrismaClientKnownRequestError", "P2002"]) {
+      expect(line).toContain(expected);
+    }
+    for (const leaked of ["Oi", "texto-da-conversa", "Unique constraint"]) {
+      expect(line).not.toContain(leaked);
+    }
+  });
+
   it("modelo fora do catálogo: UnprocessableEntityException sem gravar", async () => {
     const { messages, llm, service } = setup();
     llm.getModel.mockImplementation(() => {

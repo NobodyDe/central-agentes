@@ -66,8 +66,19 @@ const usageRecord = (
   cachedInputTokens: usage.inputTokenDetails.cacheReadTokens,
 });
 
-const errorDetail = (error: unknown): string =>
-  error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+// Só nome e código: a mensagem do Prisma pode trazer texto da conversa.
+const errorTag = (error: unknown): string => {
+  if (!(error instanceof Error)) return "erro desconhecido";
+  const { code } = error as { code?: unknown };
+  return typeof code === "string" ? `${error.name} (${code})` : error.name;
+};
+
+// A janela das últimas mensagens pode começar no meio de um par; o histórico
+// enviado ao modelo começa sempre numa pergunta.
+const fromFirstUserMessage = (rows: Message[]): Message[] => {
+  const start = rows.findIndex((row) => row.role === "user");
+  return start === -1 ? [] : rows.slice(start);
+};
 
 // Se o stream quebrar no meio (ex.: conexão com o provedor caiu), o cliente
 // ainda recebe um chunk de erro em português e o stream fecha normalmente.
@@ -154,7 +165,7 @@ export class ChatService {
       excludeStatuses: ["erro"],
     });
     const history = await validateUIMessages<ChatUIMessage>({
-      messages: rows.map(toUIMessage),
+      messages: fromFirstUserMessage(rows).map(toUIMessage),
       // As mensagens do usuário não têm metadata.
       metadataSchema: messageMetadataSchema.optional(),
     });
@@ -300,7 +311,7 @@ export class ChatService {
       await this.llmCalls.record(input);
     } catch (error) {
       this.logger.error(
-        `Não foi possível gravar a chamada à LLM da conversa ${input.conversationId}: ${errorDetail(error)}`,
+        `Não foi possível gravar a chamada à LLM da conversa ${input.conversationId}: ${errorTag(error)}`,
       );
     }
   }

@@ -27,10 +27,13 @@ const files = listSources(srcDir).map((path) => ({
 const offenders = (
   applies: (rel: string) => boolean,
   forbidden: (specifier: string) => boolean,
-) =>
-  files
+) => {
+  // Sem arquivos, as regras passariam sem checar nada.
+  expect(files.length).toBeGreaterThan(0);
+  return files
     .filter((f) => applies(f.rel) && f.imports.some(forbidden))
     .map((f) => f.rel);
+};
 
 const PROVIDERS = [
   "@ai-sdk/groq",

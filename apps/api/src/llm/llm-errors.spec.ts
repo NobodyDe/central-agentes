@@ -22,9 +22,37 @@ const cases: [string, unknown, LlmErrorCode][] = [
   ["403", apiError(403), "invalid_key"],
   ["404", apiError(404), "model_unavailable"],
   [
+    "400 com chave inválida na mensagem (Gemini)",
+    apiError(400, "API key not valid. Please pass a valid API key."),
+    "invalid_key",
+  ],
+  [
+    "400 com chave inválida só no corpo",
+    apiError(
+      400,
+      "Bad Request",
+      '{"error":{"code":400,"status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}',
+    ),
+    "invalid_key",
+  ],
+  [
     "400 com contexto estourado",
     apiError(400, "maximum context length exceeded"),
     "context_too_long",
+  ],
+  [
+    "400 com contexto estourado só no corpo",
+    apiError(
+      400,
+      "Bad Request",
+      '{"error":{"code":"context_length_exceeded"}}',
+    ),
+    "context_too_long",
+  ],
+  [
+    "400 que só cita a palavra context",
+    apiError(400, "invalid value for field 'context'"),
+    "unknown",
   ],
   ["503", apiError(503), "provider_unavailable"],
   [

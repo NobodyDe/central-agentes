@@ -29,7 +29,10 @@ export const LLM_ERROR_MESSAGES: Record<LlmErrorCode, string> = {
   unknown: "Algo deu errado ao gerar a resposta. Tente de novo.",
 };
 
-const CONTEXT_PATTERN = /context|too long|maximum.*tokens|token limit/i;
+// O Gemini recusa chave inválida ou vencida com 400 (API_KEY_INVALID).
+const API_KEY_PATTERN = /api[_ ]?key/i;
+const CONTEXT_PATTERN =
+  /context[_ ]?(length|window)|maximum context|too many tokens|prompt is too long/i;
 const NETWORK_CODES = ["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT"];
 
 const failure = (code: LlmErrorCode): LlmFailure => ({
@@ -37,17 +40,16 @@ const failure = (code: LlmErrorCode): LlmFailure => ({
   message: LLM_ERROR_MESSAGES[code],
 });
 
+const mentions = (error: APICallError, pattern: RegExp): boolean =>
+  pattern.test(error.message) || pattern.test(error.responseBody ?? "");
+
 const codeForApiError = (error: APICallError): LlmErrorCode | undefined => {
   const status = error.statusCode;
   if (status === 429) return "rate_limit";
   if (status === 401 || status === 403) return "invalid_key";
   if (status === 404) return "model_unavailable";
-  if (
-    status === 413 ||
-    (status === 400 &&
-      (CONTEXT_PATTERN.test(error.message) ||
-        CONTEXT_PATTERN.test(error.responseBody ?? "")))
-  ) {
+  if (status === 400 && mentions(error, API_KEY_PATTERN)) return "invalid_key";
+  if (status === 413 || (status === 400 && mentions(error, CONTEXT_PATTERN))) {
     return "context_too_long";
   }
   if (status !== undefined && status >= 500) return "provider_unavailable";

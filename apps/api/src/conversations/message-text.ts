@@ -1,7 +1,11 @@
 const collapse = (text: string): string => text.replace(/\s+/g, " ").trim();
 
-const truncate = (text: string, max: number): string =>
-  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+// Conta por code point: cortar por unidade UTF-16 pode deixar metade de um
+// emoji, que o banco recusa.
+const truncate = (text: string, max: number): string => {
+  const chars = Array.from(text);
+  return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : text;
+};
 
 export const textOf = (parts: unknown): string => {
   if (!Array.isArray(parts)) {
