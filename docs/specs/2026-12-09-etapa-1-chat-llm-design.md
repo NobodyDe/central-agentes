@@ -60,15 +60,15 @@ A pessoa escolhe a IA que quiser. A Central oferece opções grátis, e quem tiv
 - Kimi K2.6 e MiniMax têm versão grátis no OpenRouter. DeepSeek, Kimi e MiniMax não têm API grátis própria, mas são baratos (DeepSeek V4 Flash: ~US$ 0,14 por milhão de tokens de entrada).
 - **Consequência:** como cada pessoa roda na própria máquina, cada uma cria as próprias chaves grátis. Assim os limites diários não são divididos, e ninguém precisa repassar chave. *(proposta)*
 
-**Versões verificadas no npm em 2026-12-09:**
+**Versões verificadas no npm em 2026-12-09** (versões maduras: a proteção de idade mínima do pnpm 11 recusou as mais novas):
 
 | Pacote | Versão | Onde |
 |---|---|---|
-| `ai` | 7.1.3 | api e app |
-| `@ai-sdk/react` | 4.0.198 (aceita React `^19.2.1`; o app usa 19.3) | app |
+| `ai` | 7.1.1 | api e app |
+| `@ai-sdk/react` | 4.0.196 (aceita React `^19.2.1`; o app usa 19.3) | app |
 | `@openrouter/ai-sdk-provider` | 3.1.0 (exige `ai ^7`) | api |
-| `@ai-sdk/groq` | 4.0.93 | api |
-| `@ai-sdk/google` | 4.0.136 | api |
+| `@ai-sdk/groq` | 4.0.91 | api |
+| `@ai-sdk/google` | 4.0.133 | api |
 
 - Todos exigem Node 22+ e são ESM. O monorepo já usa Node 24 e é ESM.
 - O `ai` aceita `zod ^4.1.8`. O catálogo do monorepo tem `^4.6.7`.

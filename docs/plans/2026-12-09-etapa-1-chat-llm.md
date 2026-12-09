@@ -16,10 +16,10 @@
 ## Restrições globais
 
 - Raiz: `central-agentes/`. Tudo é ESM. Imports relativos na API e nos contratos levam extensão `.js`.
-- Versões:
-  - `ai` entra no `catalog` do `pnpm-workspace.yaml` como `^7.1.3`, e api e app usam `"ai": "catalog:"`;
-  - `@ai-sdk/react ^4.0.198`, `@openrouter/ai-sdk-provider ^3.1.0`, `@ai-sdk/groq ^4.0.93`, `@ai-sdk/google ^4.0.136`;
-  - `react-hook-form ^7.93.0`, `@hookform/resolvers ^7.0.12`, `streamdown ^2.8.2`.
+- Versões (versões maduras: a proteção de idade mínima do pnpm 11 recusou as mais novas):
+  - `ai` entra no `catalog` do `pnpm-workspace.yaml` como `^7.1.1`, e api e app usam `"ai": "catalog:"`;
+  - `@ai-sdk/react ^4.0.196`, `@openrouter/ai-sdk-provider ^3.1.0`, `@ai-sdk/groq ^4.0.91`, `@ai-sdk/google ^4.0.133`;
+  - `react-hook-form ^7.93.0`, `@hookform/resolvers ^7.0.12`, `streamdown ^2.8.1`.
 - **AI SDK 7.1, nada obsoleto** (spec §5):
   - `instructions` em vez de `system`;
   - `onEnd` em vez de `onFinish`;
@@ -75,7 +75,7 @@ O trabalho do front ainda não commitado (barra lateral, páginas, layout, `inde
   - `packages/contracts/src/index.ts`: reexportar tudo;
   - `packages/contracts/package.json`: `vitest: "catalog:"` em devDependencies e script `"test": "vitest run"`;
   - `packages/contracts/tsconfig.json`: `"exclude": ["src/**/*.spec.ts"]`;
-  - `pnpm-workspace.yaml`: `ai: ^7.1.3` no catalog.
+  - `pnpm-workspace.yaml`: `ai: ^7.1.1` no catalog.
 
 **Interfaces (produz):**
 - `models.ts`:
