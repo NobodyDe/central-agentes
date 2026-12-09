@@ -6,3 +6,109 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum MessageRole {
+  user
+  assistant
+}
+
+enum MessageStatus {
+  completa
+  interrompida
+  erro
+}
+
+enum LlmCallStatus {
+  ok
+  interrompida
+  erro
+}
+
+model User {
+  id        String   @id @default(uuid(7))
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  agents        Agent[]
+  conversations Conversation[]
+  llmCalls      LlmCall[]
+
+  @@map("users")
+}
+
+model Agent {
+  id          String   @id @default(uuid(7))
+  name        String
+  description String?
+  modelId     String   @map("model_id")
+  ownerId     String   @map("owner_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner         User           @relation(fields: [ownerId], references: [id])
+  conversations Conversation[]
+  llmCalls      LlmCall[]
+
+  @@map("agents")
+}
+
+model Conversation {
+  id        String   @id @default(uuid(7))
+  agentId   String   @map("agent_id")
+  userId    String   @map("user_id")
+  title     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  agent    Agent     @relation(fields: [agentId], references: [id])
+  user     User      @relation(fields: [userId], references: [id])
+  messages Message[]
+  llmCalls LlmCall[]
+
+  @@index([userId, updatedAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String        @id
+  conversationId String        @map("conversation_id")
+  role           MessageRole
+  parts          Json
+  metadata       Json?
+  status         MessageStatus
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  llmCall      LlmCall?
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model LlmCall {
+  id                String        @id @default(uuid(7))
+  conversationId    String        @map("conversation_id")
+  messageId         String?       @unique @map("message_id")
+  userId            String        @map("user_id")
+  agentId           String        @map("agent_id")
+  provider          String
+  model             String
+  status            LlmCallStatus
+  errorCode         String?       @map("error_code")
+  inputTokens       Int?          @map("input_tokens")
+  outputTokens      Int?          @map("output_tokens")
+  totalTokens       Int?          @map("total_tokens")
+  reasoningTokens   Int?          @map("reasoning_tokens")
+  cachedInputTokens Int?          @map("cached_input_tokens")
+  finishReason      String?       @map("finish_reason")
+  durationMs        Int           @map("duration_ms")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  message      Message?     @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  user         User         @relation(fields: [userId], references: [id])
+  agent        Agent        @relation(fields: [agentId], references: [id])
+
+  @@map("llm_calls")
+}
