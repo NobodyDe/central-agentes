@@ -2,6 +2,7 @@ import { useChat } from "@ai-sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
 import { useMemo } from "react";
+import { MessageScrollerProvider } from "@/components/ui/message-scroller";
 import { chatFetch } from "@/lib/api-client";
 import type { ChatUIMessage } from "../types";
 import { ChatComposer } from "./chat-composer";
@@ -52,23 +53,25 @@ export function ConversationView({
   const streaming = status === "submitted" || status === "streaming";
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col">
-      <header className="border-b border-border px-4 py-3">
-        <h1 className="text-sm font-semibold">{agentName}</h1>
-        <p className="text-xs text-muted-foreground">{modelLabel}</p>
-      </header>
-      <TestEnvironmentBanner />
-      <MessageList
-        messages={messages}
-        isStreaming={streaming}
-        error={error}
-        onRetry={() => regenerate()}
-      />
-      <ChatComposer
-        status={status}
-        onSend={(text) => sendMessage({ text })}
-        onStop={stop}
-      />
-    </section>
+    <MessageScrollerProvider autoScroll>
+      <section className="flex min-w-0 flex-1 flex-col">
+        <header className="border-b border-border px-4 py-3">
+          <h1 className="text-sm font-semibold">{agentName}</h1>
+          <p className="text-xs text-muted-foreground">{modelLabel}</p>
+        </header>
+        <TestEnvironmentBanner />
+        <MessageList
+          messages={messages}
+          isStreaming={streaming}
+          error={error}
+          onRetry={() => regenerate()}
+        />
+        <ChatComposer
+          status={status}
+          onSend={(text) => sendMessage({ text })}
+          onStop={stop}
+        />
+      </section>
+    </MessageScrollerProvider>
   );
 }

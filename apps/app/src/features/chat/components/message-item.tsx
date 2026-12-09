@@ -1,4 +1,6 @@
 import { Streamdown } from "streamdown";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Message, MessageContent } from "@/components/ui/message";
 import type { ChatUIMessage } from "../types";
 
 type MessageItemProps = {
@@ -29,24 +31,26 @@ export function MessageItem({ message, isStreaming }: MessageItemProps) {
 
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-primary px-4 py-2 text-sm text-primary-foreground">
-          {text}
-        </p>
-      </div>
+      <Message align="end">
+        <MessageContent>
+          <Bubble align="end" variant="muted">
+            <BubbleContent className="whitespace-pre-wrap">
+              {text}
+            </BubbleContent>
+          </Bubble>
+        </MessageContent>
+      </Message>
     );
   }
 
   return (
-    <div className="flex justify-start">
-      <div className="max-w-[80%] min-w-0 rounded-2xl bg-muted px-4 py-2 text-sm">
+    <Message>
+      <MessageContent className="gap-2">
         <Streamdown isAnimating={isStreaming}>{text}</Streamdown>
         {statusLabel && (
-          <p className="mt-1 text-xs italic text-muted-foreground">
-            {statusLabel}
-          </p>
+          <p className="text-xs italic text-muted-foreground">{statusLabel}</p>
         )}
-      </div>
-    </div>
+      </MessageContent>
+    </Message>
   );
 }
