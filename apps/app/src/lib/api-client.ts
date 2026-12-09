@@ -33,10 +33,26 @@ async function toApiError(
   return new ApiError(response.status, message);
 }
 
+const isAbort = (error: unknown, signal?: AbortSignal | null): boolean =>
+  signal?.aborted === true ||
+  ((error instanceof Error || error instanceof DOMException) &&
+    error.name === "AbortError");
+
 // fetch do chat: resposta de erro vira ApiError com a mensagem do Nest, em
 // vez do JSON cru que o transport do AI SDK poria na mensagem.
 export const chatFetch: typeof fetch = async (input, init) => {
-  const response = await fetch(input, init);
+  let response: Response;
+  try {
+    response = await fetch(input, init);
+  } catch (error) {
+    // "Parar" aborta o fetch: o erro segue intacto para o useChat tratar.
+    if (isAbort(error, init?.signal)) throw error;
+    // Falha de rede ("Failed to fetch"): sem status, mantém "Tentar de novo".
+    throw new Error(
+      "Não foi possível falar com a API. Confira se ela está rodando.",
+      { cause: error },
+    );
+  }
   if (!response.ok) {
     throw await toApiError(
       response,

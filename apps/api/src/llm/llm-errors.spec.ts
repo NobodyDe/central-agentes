@@ -50,6 +50,22 @@ const cases: [string, unknown, LlmErrorCode][] = [
     "context_too_long",
   ],
   [
+    "400 com contexto estourado (Gemini)",
+    apiError(
+      400,
+      "The input token count (1200000) exceeds the maximum number of tokens allowed (1048576).",
+    ),
+    "context_too_long",
+  ],
+  [
+    "400 que cita chave e contexto: vale a chave",
+    apiError(
+      400,
+      "API key not valid. The request exceeds the maximum number of tokens allowed.",
+    ),
+    "invalid_key",
+  ],
+  [
     "400 que só cita a palavra context",
     apiError(400, "invalid value for field 'context'"),
     "unknown",

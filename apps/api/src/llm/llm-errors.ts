@@ -32,7 +32,7 @@ export const LLM_ERROR_MESSAGES: Record<LlmErrorCode, string> = {
 // O Gemini recusa chave inválida ou vencida com 400 (API_KEY_INVALID).
 const API_KEY_PATTERN = /api[_ ]?key/i;
 const CONTEXT_PATTERN =
-  /context[_ ]?(length|window)|maximum context|too many tokens|prompt is too long/i;
+  /context[_ ]?(length|window)|maximum context|too many tokens|prompt is too long|maximum number of tokens/i;
 const NETWORK_CODES = ["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT"];
 
 const failure = (code: LlmErrorCode): LlmFailure => ({
