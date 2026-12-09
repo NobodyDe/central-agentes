@@ -1,14 +1,13 @@
 import type { HealthResponse } from "@central-agentes/contracts";
 import { Controller, Get } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service.js";
+import { HealthService } from "./health.service.js";
 
 @Controller("health")
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly service: HealthService) {}
 
   @Get()
-  async check(): Promise<HealthResponse> {
-    await this.prisma.$queryRaw`SELECT 1`;
-    return { status: "ok" };
+  check(): Promise<HealthResponse> {
+    return this.service.check();
   }
 }
