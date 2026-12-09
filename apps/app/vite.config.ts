@@ -8,6 +8,8 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
-    proxy: { "/api": "http://localhost:3000" },
+    // IPv4 explícito: no Windows "localhost" pode resolver para ::1 primeiro,
+    // e a API escuta só em 127.0.0.1.
+    proxy: { "/api": "http://127.0.0.1:3000" },
   },
 });

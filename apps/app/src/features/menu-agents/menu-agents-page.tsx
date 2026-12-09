@@ -2,7 +2,7 @@ import type { Agent } from "@central-agentes/contracts";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useAgents, useModels } from "../agents/agents-api";
+import { modelLabelFor, useAgents, useModels } from "../agents/agents-api";
 import { AgentCard } from "../agents/components/agent-card";
 import { AgentFormSheet } from "../agents/components/agent-form-sheet";
 import { useStartChat } from "../chat/chat-api";
@@ -36,11 +36,6 @@ export function MenuAgentsPage() {
   function openEdit(agent: Agent) {
     setEditing(agent);
     setSheetOpen(true);
-  }
-
-  function modelLabel(modelId: string) {
-    const found = models.data?.find((m) => m.id === modelId);
-    return found ? found.label : `${modelId} (indisponível)`;
   }
 
   return (
@@ -84,7 +79,7 @@ export function MenuAgentsPage() {
             <AgentCard
               key={agent.id}
               agent={agent}
-              modelLabel={modelLabel(agent.modelId)}
+              modelLabel={modelLabelFor(models.data, agent.modelId)}
               onEdit={() => openEdit(agent)}
               onChat={() => openChat(agent)}
               chatDisabled={chatPending}

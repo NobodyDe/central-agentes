@@ -83,7 +83,11 @@ export function AgentFormSheet({
     setApiError(null);
     try {
       if (agent) {
-        await updateAgent.mutateAsync({ id: agent.id, input: values });
+        // Modelo só vai se mudou: um agente com modelo indisponível ainda
+        // pode ser renomeado.
+        const { modelId, ...rest } = values;
+        const input = modelId === agent.modelId ? rest : values;
+        await updateAgent.mutateAsync({ id: agent.id, input });
       } else {
         await createAgent.mutateAsync(values);
       }

@@ -1,6 +1,7 @@
 import {
   agentSchema,
   type CreateAgentInput,
+  type ModelOption,
   modelOptionSchema,
   type UpdateAgentInput,
 } from "@central-agentes/contracts";
@@ -13,6 +14,16 @@ export function useModels() {
     queryKey: ["models"],
     queryFn: () => apiGet("/models", z.array(modelOptionSchema)),
   });
+}
+
+// Modelo fora do catálogo ou sem chave do provedor aparece como indisponível.
+export function modelLabelFor(
+  models: ModelOption[] | undefined,
+  modelId: string,
+): string {
+  const found = models?.find((m) => m.id === modelId);
+  if (!found) return `${modelId} (indisponível)`;
+  return found.available ? found.label : `${found.label} (indisponível)`;
 }
 
 export function useAgents() {

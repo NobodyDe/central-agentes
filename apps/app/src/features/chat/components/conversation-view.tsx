@@ -2,6 +2,7 @@ import { useChat } from "@ai-sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
 import { useMemo } from "react";
+import { chatFetch } from "@/lib/api-client";
 import type { ChatUIMessage } from "../types";
 import { ChatComposer } from "./chat-composer";
 import { MessageList } from "./message-list";
@@ -25,6 +26,8 @@ export function ConversationView({
     () =>
       new DefaultChatTransport<ChatUIMessage>({
         api: `/api/conversations/${conversationId}/chat`,
+        // Erro antes do stream chega ao useChat como ApiError legível.
+        fetch: chatFetch,
         prepareSendMessagesRequest: ({ messages, trigger }) => ({
           body: { message: messages.at(-1), trigger },
         }),
@@ -38,8 +41,12 @@ export function ConversationView({
       messages: initialMessages,
       transport,
       // Fim de cada resposta (inclui parada e erro): atualiza título e ordem.
+      // Só a lista: o histórico aberto já está no useChat.
       onFinish: () =>
-        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["conversations"],
+          exact: true,
+        }),
     });
 
   const streaming = status === "submitted" || status === "streaming";

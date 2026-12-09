@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { useAgents, useModels } from "../agents/agents-api";
+import { modelLabelFor, useAgents, useModels } from "../agents/agents-api";
 import { AgentFormSheet } from "../agents/components/agent-form-sheet";
 import {
   useConversationMessages,
@@ -80,10 +80,7 @@ function ConversationPane({ conversationId }: { conversationId: string }) {
   if (!summary) return <Notice>Conversa não encontrada.</Notice>;
 
   const modelId = agents.data?.find((a) => a.id === summary.agentId)?.modelId;
-  const modelLabel = !modelId
-    ? ""
-    : (models.data?.find((m) => m.id === modelId)?.label ??
-      `${modelId} (indisponível)`);
+  const modelLabel = modelId ? modelLabelFor(models.data, modelId) : "";
 
   return (
     <ConversationView

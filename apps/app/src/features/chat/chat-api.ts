@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useNavigate } from "react-router";
 import { z } from "zod";
-import { apiGet, apiSend } from "@/lib/api-client";
+import { apiGet, apiSend, isClientError } from "@/lib/api-client";
 
 export function useConversations() {
   return useQuery({
@@ -31,6 +31,7 @@ export function useCreateConversation() {
 // Cria a conversa e abre /chat/:id. Ignora chamadas enquanto uma está em curso.
 export function useStartChat() {
   const createConversation = useCreateConversation();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const inFlight = useRef(false);
 
@@ -39,6 +40,15 @@ export function useStartChat() {
     inFlight.current = true;
     try {
       const created = await createConversation.mutateAsync({ agentId });
+      // A lista em cache pode estar velha (ex.: vindo do Menu Principal):
+      // sem isso, /chat/:id mostraria "Conversa não encontrada." por um instante.
+      queryClient.setQueryData<ConversationSummary[]>(
+        ["conversations"],
+        (current) =>
+          current === undefined || current.some((c) => c.id === created.id)
+            ? current
+            : [created, ...current],
+      );
       navigate(`/chat/${created.id}`);
     } finally {
       inFlight.current = false;
@@ -55,6 +65,8 @@ export function useConversationMessages(id: string) {
       apiGet(`/conversations/${id}/messages`, z.array(chatMessageSchema)),
     // O histórico só alimenta o useChat na montagem: não guardar cópia velha.
     gcTime: 0,
+    // Conversa inexistente (404) mostra o aviso na hora, sem novas tentativas.
+    retry: (failureCount, error) => !isClientError(error) && failureCount < 3,
   });
 }
 

@@ -10,8 +10,16 @@ export class ApiError extends Error {
   }
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
-  let message = `Erro ${response.status}`;
+// 4xx: o pedido em si foi recusado; repetir não resolve.
+export function isClientError(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}
+
+async function toApiError(
+  response: Response,
+  fallback = `Erro ${response.status}`,
+): Promise<ApiError> {
+  let message = fallback;
   try {
     const body: unknown = await response.json();
     if (body && typeof body === "object" && "message" in body) {
@@ -24,6 +32,19 @@ async function toApiError(response: Response): Promise<ApiError> {
   }
   return new ApiError(response.status, message);
 }
+
+// fetch do chat: resposta de erro vira ApiError com a mensagem do Nest, em
+// vez do JSON cru que o transport do AI SDK poria na mensagem.
+export const chatFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (!response.ok) {
+    throw await toApiError(
+      response,
+      `Não foi possível enviar a mensagem (erro ${response.status}).`,
+    );
+  }
+  return response;
+};
 
 async function parse<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
   if (!response.ok) throw await toApiError(response);
