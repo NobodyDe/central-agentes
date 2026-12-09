@@ -1,16 +1,37 @@
 import type { Agent } from "@central-agentes/contracts";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useAgents, useModels } from "../agents/agents-api";
 import { AgentCard } from "../agents/components/agent-card";
 import { AgentFormSheet } from "../agents/components/agent-form-sheet";
+import { useCreateConversation } from "../chat/chat-api";
 
 export function MenuAgentsPage() {
   const agents = useAgents();
   const models = useModels();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Agent | undefined>();
+  const [chatError, setChatError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const createConversation = useCreateConversation();
+
+  async function openChat(agent: Agent) {
+    setChatError(null);
+    try {
+      const created = await createConversation.mutateAsync({
+        agentId: agent.id,
+      });
+      navigate(`/chat/${created.id}`);
+    } catch (error) {
+      setChatError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível criar a conversa.",
+      );
+    }
+  }
 
   function openNew() {
     setEditing(undefined);
@@ -52,6 +73,11 @@ export function MenuAgentsPage() {
           Não foi possível carregar os agentes.
         </p>
       )}
+      {chatError && (
+        <p role="alert" className="text-sm text-destructive">
+          {chatError}
+        </p>
+      )}
       {agents.data && agents.data.length === 0 && (
         <p className="text-sm text-muted-foreground">
           Nenhum agente ainda. Crie o primeiro.
@@ -65,6 +91,7 @@ export function MenuAgentsPage() {
               agent={agent}
               modelLabel={modelLabel(agent.modelId)}
               onEdit={() => openEdit(agent)}
+              onChat={() => openChat(agent)}
             />
           ))}
         </div>

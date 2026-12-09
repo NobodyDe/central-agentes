@@ -11,8 +11,8 @@ interface ChatSidebarProps {
   projects: ChatProject[];
   selectedChatId?: string | null;
   onSelectChat?: (chatId: string) => void;
+  onNewChat?: () => void;
   onCreateAgent?: () => void;
-  onCreateProject?: () => void;
 }
 
 export function ChatSidebar({
@@ -20,8 +20,8 @@ export function ChatSidebar({
   projects,
   selectedChatId,
   onSelectChat,
+  onNewChat,
   onCreateAgent,
-  onCreateProject,
 }: ChatSidebarProps) {
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<ChatFilterTab>("all");
@@ -47,8 +47,8 @@ export function ChatSidebar({
       <ChatSidebarHeader
         search={search}
         onSearchChange={setSearch}
+        onNewChat={onNewChat}
         onCreateAgent={onCreateAgent}
-        onCreateProject={onCreateProject}
       />
 
       <ChatSidebarTabs activeTab={activeTab} onTabChange={setActiveTab} />

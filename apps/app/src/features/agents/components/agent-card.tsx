@@ -1,5 +1,5 @@
 import type { Agent } from "@central-agentes/contracts";
-import { PencilIcon } from "lucide-react";
+import { MessageSquareIcon, PencilIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,9 +14,15 @@ type AgentCardProps = {
   agent: Agent;
   modelLabel: string;
   onEdit: () => void;
+  onChat: () => void;
 };
 
-export function AgentCard({ agent, modelLabel, onEdit }: AgentCardProps) {
+export function AgentCard({
+  agent,
+  modelLabel,
+  onEdit,
+  onChat,
+}: AgentCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -36,8 +42,12 @@ export function AgentCard({ agent, modelLabel, onEdit }: AgentCardProps) {
           </Button>
         </CardAction>
       </CardHeader>
-      <div className="px-4">
+      <div className="flex items-center justify-between gap-2 px-4">
         <Badge variant="secondary">{modelLabel}</Badge>
+        <Button type="button" size="sm" onClick={onChat}>
+          <MessageSquareIcon />
+          Conversar
+        </Button>
       </div>
     </Card>
   );

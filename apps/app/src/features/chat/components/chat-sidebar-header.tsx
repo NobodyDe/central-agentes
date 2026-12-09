@@ -1,4 +1,4 @@
-import { Bot, Filter, FolderPlus, Plus, Search } from "lucide-react";
+import { Bot, Filter, MessageSquarePlus, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,15 +10,15 @@ import {
 interface ChatSidebarHeaderProps {
   search: string;
   onSearchChange: (value: string) => void;
+  onNewChat?: () => void;
   onCreateAgent?: () => void;
-  onCreateProject?: () => void;
 }
 
 export function ChatSidebarHeader({
   search,
   onSearchChange,
+  onNewChat,
   onCreateAgent,
-  onCreateProject,
 }: ChatSidebarHeaderProps) {
   return (
     <div className="flex items-center gap-2 p-3">
@@ -46,7 +46,7 @@ export function ChatSidebarHeader({
           <Button
             type="button"
             size="icon"
-            aria-label="Adicionar agente ou projeto"
+            aria-label="Novo chat ou novo agente"
             className="size-9 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90"
           >
             <Plus className="size-4" />
@@ -58,20 +58,24 @@ export function ChatSidebarHeader({
           sideOffset={8}
           className="min-w-44 rounded-xl p-1.5"
         >
-          <DropdownMenuItem
-            onSelect={onCreateAgent}
-            className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
-          >
-            <Bot className="size-4" />
-            <span>Novo agente</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={onCreateProject}
-            className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
-          >
-            <FolderPlus className="size-4" />
-            <span>Novo projeto</span>
-          </DropdownMenuItem>
+          {onNewChat ? (
+            <DropdownMenuItem
+              onSelect={onNewChat}
+              className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
+            >
+              <MessageSquarePlus className="size-4" />
+              <span>Novo chat</span>
+            </DropdownMenuItem>
+          ) : null}
+          {onCreateAgent ? (
+            <DropdownMenuItem
+              onSelect={onCreateAgent}
+              className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
+            >
+              <Bot className="size-4" />
+              <span>Novo agente</span>
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

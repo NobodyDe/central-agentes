@@ -12,6 +12,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <MenuAgentsPage /> },
       { path: "chat", element: <ChatPage /> },
+      { path: "chat/:conversationId", element: <ChatPage /> },
       { path: "automations", element: <AutomationsPage /> },
       { path: "arquives", element: <ArquivesPage /> },
     ],
