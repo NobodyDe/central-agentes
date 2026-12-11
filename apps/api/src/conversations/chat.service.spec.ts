@@ -19,6 +19,7 @@ import {
   toLlmFailure,
 } from "../llm/llm-errors.js";
 import type { CurrentUserService } from "../users/current-user.service.js";
+import { WebSearchService } from "../web-search/web-search.service.js";
 import { ChatService } from "./chat.service.js";
 import type { ConversationsRepository } from "./conversations.repository.js";
 import type {
@@ -137,7 +138,53 @@ const streamedText = (chunks: UIMessageChunk[]): string =>
     .map((chunk) => (chunk.type === "text-delta" ? chunk.delta : ""))
     .join("");
 
-const setup = (model: MockLanguageModelV4 = streamingModel([])) => {
+const toolCall = (): StreamPart[] => [
+  {
+    type: "tool-call",
+    toolCallId: "call1",
+    toolName: "webSearch",
+    input: JSON.stringify({ query: "clima" }),
+  },
+  {
+    type: "finish",
+    finishReason: { unified: "tool-calls", raw: "tool_calls" },
+    usage: {
+      inputTokens: {
+        total: 10,
+        noCache: 10,
+        cacheRead: undefined,
+        cacheWrite: undefined,
+      },
+      outputTokens: { total: 5, text: 5, reasoning: undefined },
+    },
+  },
+];
+
+// Modelo que responde conforme o número da chamada (0 = primeira).
+const perCallModel = (chunksFor: (call: number) => StreamPart[]) => {
+  let calls = 0;
+  return new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({ chunks: chunksFor(calls++) }),
+    }),
+  });
+};
+
+const searchBackend = () => ({
+  search: vi
+    .fn()
+    .mockResolvedValue([{ title: "T", url: "https://ex.test", content: "C" }]),
+});
+
+const noWebSearch = {
+  tools: () => undefined,
+  instructions: () => undefined,
+};
+
+const setup = (
+  model: MockLanguageModelV4 = streamingModel([]),
+  webSearch: unknown = noWebSearch,
+) => {
   const conversations = {
     findForUser: vi.fn().mockResolvedValue({
       id: "c1",
@@ -176,6 +223,7 @@ const setup = (model: MockLanguageModelV4 = streamingModel([])) => {
     llmCalls as unknown as LlmCallsRepository,
     llm as unknown as LlmService,
     user as unknown as CurrentUserService,
+    webSearch as WebSearchService,
   );
   return { conversations, messages, llmCalls, llm, model, service };
 };
@@ -569,6 +617,105 @@ describe("ChatService.reply", () => {
     for (const leaked of ["Oi", "texto-da-conversa", "Unique constraint"]) {
       expect(line).not.toContain(leaked);
     }
+  });
+
+  it("pesquisa web: chama a ferramenta e responde no passo seguinte", async () => {
+    const backend = searchBackend();
+    const model = perCallModel((call) =>
+      call === 0
+        ? toolCall()
+        : [...text("Resposta"), { type: "text-end", id: "t1" }, finish()],
+    );
+    const { llmCalls, service } = setup(model, new WebSearchService(backend));
+
+    const chunks = await readAll(
+      await service.reply("c1", request(), new AbortController().signal),
+    );
+
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(streamedText(chunks)).toBe("Resposta");
+    const first = model.doStreamCalls[0]?.prompt[0];
+    expect(first?.role).toBe("system");
+    expect(JSON.stringify(first)).toContain("webSearch");
+    expect(backend.search).toHaveBeenCalledWith("clima", expect.anything());
+    const { reply } = await recorded(llmCalls);
+    const parts = reply?.parts as { type: string }[];
+    expect(parts).toContainEqual(
+      expect.objectContaining({
+        type: "tool-webSearch",
+        state: "output-available",
+        output: {
+          results: [{ title: "T", url: "https://ex.test", content: "C" }],
+        },
+      }),
+    );
+    expect(textOf(parts)).toBe("Resposta");
+  });
+
+  it("último passo: obriga a responder em texto", async () => {
+    const model = perCallModel(() => toolCall());
+    const { llmCalls, service } = setup(
+      model,
+      new WebSearchService(searchBackend()),
+    );
+
+    await readAll(
+      await service.reply("c1", request(), new AbortController().signal),
+    );
+
+    expect(model.doStreamCalls).toHaveLength(3);
+    expect(model.doStreamCalls[0]?.toolChoice).toEqual({ type: "auto" });
+    expect(model.doStreamCalls[2]?.toolChoice).toEqual({ type: "none" });
+    await recorded(llmCalls);
+  });
+
+  it("histórico: partes de ferramenta antigas não vão para o modelo", async () => {
+    const model = streamingModel([
+      ...text("Olá"),
+      { type: "text-end", id: "t1" },
+      finish(),
+    ]);
+    const { messages, llmCalls, service } = setup(model);
+    messages.listLatest.mockResolvedValue([
+      userRow(),
+      userRow({
+        id: "m2",
+        role: "assistant",
+        parts: [
+          { type: "step-start" },
+          {
+            type: "tool-webSearch",
+            toolCallId: "old",
+            state: "output-available",
+            input: { query: "antiga" },
+            output: { results: [] },
+          },
+          { type: "text", text: "Antes" },
+        ],
+        metadata: { status: "completa" },
+      }),
+      userRow({ id: "m3", parts: [{ type: "text", text: "De novo" }] }),
+    ]);
+
+    await readAll(
+      await service.reply(
+        "c1",
+        request({
+          message: {
+            id: "m3",
+            role: "user",
+            parts: [{ type: "text", text: "De novo" }],
+          },
+        }),
+        new AbortController().signal,
+      ),
+    );
+
+    const prompt = JSON.stringify(model.doStreamCalls[0]?.prompt);
+    expect(prompt).not.toContain("antiga");
+    expect(prompt).not.toContain("tool-call");
+    expect(prompt).toContain("Antes");
+    await recorded(llmCalls);
   });
 
   it("modelo fora do catálogo: UnprocessableEntityException sem gravar", async () => {
