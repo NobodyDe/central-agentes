@@ -37,6 +37,7 @@ import { parseModelId } from "../llm/model-catalog.js";
 import { CurrentUserService } from "../users/current-user.service.js";
 import { searchDigest } from "../web-search/search-digest.js";
 import { WebSearchService } from "../web-search/web-search.service.js";
+import { composeInstructions } from "./compose-instructions.js";
 import { ConversationsRepository } from "./conversations.repository.js";
 import {
   LlmCallsRepository,
@@ -195,7 +196,10 @@ export class ChatService {
       messages: modelMessages,
       abortSignal,
       tools: this.webSearch.tools(),
-      instructions: this.webSearch.instructions(),
+      instructions: composeInstructions(
+        agent.instructions,
+        this.webSearch.instructions(),
+      ),
       stopWhen: isStepCount(MAX_STEPS),
       // O Gemini 3 insiste em pesquisar quando vê chamadas antigas, então o
       // último passo só recebe a conversa e os resultados em texto.
