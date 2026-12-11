@@ -2,6 +2,7 @@ import { Streamdown } from "streamdown";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";
 import type { ChatUIMessage } from "../types";
+import { isWebSearchPart, WebSearchPart } from "./web-search-part";
 
 type MessageItemProps = {
   message: ChatUIMessage;
@@ -21,13 +22,16 @@ function messageText(message: ChatUIMessage) {
 
 export function MessageItem({ message, isStreaming }: MessageItemProps) {
   const text = messageText(message);
+  const searches = message.parts.filter(isWebSearchPart);
   const status = message.metadata?.status;
   const statusLabel =
     status === "interrompida" || status === "erro"
       ? STATUS_LABEL[status]
       : null;
 
-  if (message.role === "assistant" && !text) return null;
+  if (message.role === "assistant" && !text && searches.length === 0) {
+    return null;
+  }
 
   if (message.role === "user") {
     return (
@@ -46,7 +50,10 @@ export function MessageItem({ message, isStreaming }: MessageItemProps) {
   return (
     <Message>
       <MessageContent className="gap-2">
-        <Streamdown isAnimating={isStreaming}>{text}</Streamdown>
+        {searches.map((part) => (
+          <WebSearchPart key={part.toolCallId} part={part} />
+        ))}
+        {text && <Streamdown isAnimating={isStreaming}>{text}</Streamdown>}
         {statusLabel && (
           <p className="text-xs italic text-muted-foreground">{statusLabel}</p>
         )}

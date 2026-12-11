@@ -17,6 +17,7 @@ import type { Message, Prisma } from "@prisma/client";
 import {
   APICallError,
   convertToModelMessages,
+  isStepCount,
   type LanguageModel,
   type LanguageModelUsage,
   RetryError,
@@ -34,6 +35,8 @@ import {
 } from "../llm/llm-errors.js";
 import { parseModelId } from "../llm/model-catalog.js";
 import { CurrentUserService } from "../users/current-user.service.js";
+import { searchDigest } from "../web-search/search-digest.js";
+import { WebSearchService } from "../web-search/web-search.service.js";
 import { ConversationsRepository } from "./conversations.repository.js";
 import {
   LlmCallsRepository,
@@ -43,6 +46,9 @@ import { textOf, titleFrom } from "./message-text.js";
 import { MessagesRepository } from "./messages.repository.js";
 import { decideOutcome } from "./reply-outcome.js";
 
+// Cada passo é uma chamada ao provedor, e a cota grátis é pequena.
+const MAX_STEPS = 3;
+
 type ChatUIMessage = UIMessage<MessageMetadata>;
 
 const toUIMessage = (row: Message) => ({
@@ -50,6 +56,15 @@ const toUIMessage = (row: Message) => ({
   role: row.role,
   parts: row.parts,
   ...(row.metadata !== null && { metadata: row.metadata }),
+});
+
+// Só o texto das respostas antigas volta ao modelo: poupa tokens e evita o erro
+// do Gemini com chamadas de ferramenta antigas sem assinatura de pensamento.
+const withoutToolParts = (message: ChatUIMessage): ChatUIMessage => ({
+  ...message,
+  parts: message.parts.filter(
+    (part) => !part.type.startsWith("tool-") && part.type !== "dynamic-tool",
+  ),
 });
 
 const usageSummary = (usage: LanguageModelUsage): UsageSummary => ({
@@ -125,6 +140,7 @@ export class ChatService {
     private readonly llmCalls: LlmCallsRepository,
     private readonly llm: LlmService,
     private readonly currentUser: CurrentUserService,
+    private readonly webSearch: WebSearchService,
   ) {}
 
   async reply(
@@ -169,13 +185,31 @@ export class ChatService {
       // As mensagens do usuário não têm metadata.
       metadataSchema: messageMetadataSchema.optional(),
     });
-    const modelMessages = await convertToModelMessages(history);
+    const modelMessages = await convertToModelMessages(
+      history.map(withoutToolParts),
+    );
 
     const startedAt = performance.now();
     const result = streamText({
       model,
       messages: modelMessages,
       abortSignal,
+      tools: this.webSearch.tools(),
+      instructions: this.webSearch.instructions(),
+      stopWhen: isStepCount(MAX_STEPS),
+      // O Gemini 3 insiste em pesquisar quando vê chamadas antigas, então o
+      // último passo só recebe a conversa e os resultados em texto.
+      prepareStep: ({ stepNumber, steps, initialMessages }) =>
+        stepNumber === MAX_STEPS - 1
+          ? {
+              activeTools: [],
+              toolChoice: "none",
+              messages: [
+                ...initialMessages,
+                { role: "user", content: searchDigest(steps) },
+              ],
+            }
+          : undefined,
       // Substitui o console.error padrão do SDK, que imprime o erro cru.
       onError: ({ error }) =>
         this.logFailure(conversationId, agent.modelId, error),

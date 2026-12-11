@@ -26,7 +26,7 @@ Hub interno de agentes. Na etapa 1, cada agente fica ligado a um modelo de LLM g
 
 4. Copie `apps/api/.env.example` para `apps/api/.env`. A API não sobe sem esse arquivo.
 
-5. Preencha em `apps/api/.env` a chave de pelo menos um provedor: `OPENROUTER_API_KEY`, `GROQ_API_KEY` ou `GOOGLE_GENERATIVE_AI_API_KEY`. Cada chave é opcional; os modelos de um provedor sem chave aparecem como "(indisponível)".
+5. Preencha em `apps/api/.env` a chave de pelo menos um provedor: `OPENROUTER_API_KEY`, `GROQ_API_KEY` ou `GOOGLE_GENERATIVE_AI_API_KEY`. Cada chave é opcional; os modelos de um provedor sem chave aparecem como "(indisponível)". Para os agentes pesquisarem na web, preencha também TAVILY_API_KEY.
 
 6. Crie as tabelas:
 
@@ -50,3 +50,5 @@ Hub interno de agentes. Na etapa 1, cada agente fica ligado a um modelo de LLM g
 As chaves dos provedores ficam só em `apps/api/.env`. Esse arquivo está no `.gitignore` e nunca deve ser commitado.
 
 No OpenRouter, os modelos `:free` podem exigir que a configuração de privacidade da conta permita os endpoints grátis. Sem isso, o OpenRouter responde 404 e o chat mostra "Este modelo não está mais disponível. Troque o modelo do agente."
+
+- Pesquisa na web: o Tavily pode usar as consultas para melhorar o serviço. Na fase de testes, não pesquise com dados da empresa.
