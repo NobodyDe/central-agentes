@@ -295,3 +295,88 @@ Esperado: tudo passa, com o mesmo aviso antigo do `sidebar.tsx`.
 git add apps/app/src/features/chat/components
 git commit -m "feat(app): mostra a pesquisa web e as fontes no chat"
 ```
+
+---
+
+### Tarefa 4: último passo sem ferramenta, com os resultados em texto
+
+**Por quê:** num teste com chave real, o `gemini-3.8-flash` pediu uma terceira busca no último passo em 4 de 5 respostas. Isso aconteceu mesmo com `toolChoice: "none"` e mesmo com `activeTools: []`. O SDK recusa a chamada com `AI_ToolChoiceViolationError` e a resposta sai vazia. O Groq e o Nemotron responderam normalmente. A correção: no último passo, o modelo não vê ferramenta nem chamadas de ferramenta antigas, só a conversa original e os resultados das buscas como texto.
+
+**Arquivos:**
+- Criar: `apps/api/src/web-search/search-digest.ts`
+- Modificar: `apps/api/src/conversations/chat.service.ts` (o `prepareStep`)
+- Testes: `apps/api/src/web-search/search-digest.spec.ts` e `apps/api/src/conversations/chat.service.spec.ts` (troca o teste "último passo: obriga a responder em texto")
+
+**Interfaces:**
+- Produz: `export const searchDigest = (steps: ReadonlyArray<{ toolResults: ReadonlyArray<{ toolName: string; output: unknown }> }>): string`. O `StepResult` do `ai` 7.1.1 é compatível com esse tipo; se não for, ajuste o tipo ao instalado, sem mudar o comportamento.
+
+- [ ] **Passo 1: testes que falham**
+
+`search-digest.spec.ts`:
+
+```ts
+it("junta os resultados das buscas numeradas e pede a resposta", () => {
+  const text = searchDigest([
+    { toolResults: [{ toolName: "webSearch", output: { results: [{ title: "T1", url: "https://a.test", content: "C1" }] } }] },
+    { toolResults: [{ toolName: "webSearch", output: { results: [{ title: "T2", url: "https://b.test", content: "C2" }] } }] },
+  ]);
+  expect(text).toBe(
+    "Resultados das pesquisas na web que você já fez:\n\n[1] T1\nhttps://a.test\nC1\n\n[2] T2\nhttps://b.test\nC2\n\nResponda agora à minha pergunta usando esses resultados, sem pesquisar de novo, e cite as fontes como links Markdown no formato [título](url).",
+  );
+});
+
+it("sem resultados pede a resposta com o que o modelo sabe", () => {
+  expect(searchDigest([{ toolResults: [] }])).toBe(
+    "As pesquisas na web não trouxeram resultados. Responda agora à minha pergunta com o que você sabe, sem pesquisar de novo, e avise que não conseguiu confirmar na web.",
+  );
+});
+```
+
+No `chat.service.spec.ts`, substitua o teste "último passo: obriga a responder em texto" por:
+
+```ts
+it("último passo: responde sem ferramenta, com os resultados em texto", async () => {
+  // o modelo devolve tool-call webSearch nas 2 primeiras chamadas e text("Resposta") + finish() na 3ª
+  // model.doStreamCalls tem 3 chamadas; streamedText(chunks) === "Resposta"
+  // a 3ª chamada não tem ferramentas (doStreamCalls[2].tools vazio ou undefined)
+  // o prompt da 3ª chamada não tem mensagem com role "tool"
+  // a última mensagem do prompt da 3ª chamada é "user" e contém "Resultados das pesquisas na web" e "https://ex.test"
+});
+```
+
+- [ ] **Passo 2: rodar e ver falhar**
+
+Rode: `pnpm --filter ./apps/api exec vitest run src/web-search src/conversations/chat.service.spec.ts`
+Esperado: os 2 testes do digest e o teste novo do último passo FALHAM.
+
+- [ ] **Passo 3: implementar**
+
+- `searchDigest`:
+  - Percorre `steps` → `toolResults` com `toolName === WEB_SEARCH_TOOL`, e valida cada `output` com `webSearchOutputSchema.safeParse`; o que não validar é ignorado.
+  - Numera todos os resultados em sequência e monta o texto exato dos testes.
+  - Sem nenhum resultado, devolve o texto exato do 2º teste.
+- No `chat.service.ts`, o `prepareStep` do último passo passa a ser:
+  ```ts
+  prepareStep: ({ stepNumber, steps, initialMessages }) =>
+    stepNumber === MAX_STEPS - 1
+      ? {
+          activeTools: [],
+          toolChoice: "none",
+          messages: [...initialMessages, { role: "user", content: searchDigest(steps) }],
+        }
+      : undefined,
+  ```
+  - Comentário de uma linha acima: o Gemini 3 insiste em pesquisar quando vê chamadas antigas, então o último passo só recebe a conversa e os resultados em texto.
+- Nada mais muda. As partes de ferramenta dos passos anteriores continuam na resposta gravada e aparecem no front.
+
+- [ ] **Passo 4: rodar e ver passar**
+
+Rode: `pnpm test`, `pnpm typecheck` e `pnpm lint`.
+Esperado: tudo passa; a API fica com 86 testes.
+
+- [ ] **Passo 5: commit**
+
+```bash
+git add apps/api/src/web-search apps/api/src/conversations docs/plans/2026-12-11-etapa-2-pesquisa-web.md
+git commit -m "fix(api): último passo da pesquisa web sem ferramenta, com resultados em texto"
+```

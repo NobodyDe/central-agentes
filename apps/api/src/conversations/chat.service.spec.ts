@@ -652,20 +652,31 @@ describe("ChatService.reply", () => {
     expect(textOf(parts)).toBe("Resposta");
   });
 
-  it("último passo: obriga a responder em texto", async () => {
-    const model = perCallModel(() => toolCall());
+  it("último passo: responde sem ferramenta, com os resultados em texto", async () => {
+    const model = perCallModel((call) =>
+      call < 2
+        ? toolCall()
+        : [...text("Resposta"), { type: "text-end", id: "t1" }, finish()],
+    );
     const { llmCalls, service } = setup(
       model,
       new WebSearchService(searchBackend()),
     );
 
-    await readAll(
+    const chunks = await readAll(
       await service.reply("c1", request(), new AbortController().signal),
     );
 
     expect(model.doStreamCalls).toHaveLength(3);
-    expect(model.doStreamCalls[0]?.toolChoice).toEqual({ type: "auto" });
-    expect(model.doStreamCalls[2]?.toolChoice).toEqual({ type: "none" });
+    expect(streamedText(chunks)).toBe("Resposta");
+    const last = model.doStreamCalls[2];
+    expect(last?.tools ?? []).toHaveLength(0);
+    const prompt = last?.prompt ?? [];
+    expect(prompt.some((m) => m.role === "tool")).toBe(false);
+    const final = prompt[prompt.length - 1];
+    expect(final?.role).toBe("user");
+    expect(JSON.stringify(final)).toContain("Resultados das pesquisas na web");
+    expect(JSON.stringify(final)).toContain("https://ex.test");
     await recorded(llmCalls);
   });
 

@@ -35,6 +35,7 @@ import {
 } from "../llm/llm-errors.js";
 import { parseModelId } from "../llm/model-catalog.js";
 import { CurrentUserService } from "../users/current-user.service.js";
+import { searchDigest } from "../web-search/search-digest.js";
 import { WebSearchService } from "../web-search/web-search.service.js";
 import { ConversationsRepository } from "./conversations.repository.js";
 import {
@@ -196,8 +197,19 @@ export class ChatService {
       tools: this.webSearch.tools(),
       instructions: this.webSearch.instructions(),
       stopWhen: isStepCount(MAX_STEPS),
-      prepareStep: ({ stepNumber }) =>
-        stepNumber === MAX_STEPS - 1 ? { toolChoice: "none" } : undefined,
+      // O Gemini 3 insiste em pesquisar quando vê chamadas antigas, então o
+      // último passo só recebe a conversa e os resultados em texto.
+      prepareStep: ({ stepNumber, steps, initialMessages }) =>
+        stepNumber === MAX_STEPS - 1
+          ? {
+              activeTools: [],
+              toolChoice: "none",
+              messages: [
+                ...initialMessages,
+                { role: "user", content: searchDigest(steps) },
+              ],
+            }
+          : undefined,
       // Substitui o console.error padrão do SDK, que imprime o erro cru.
       onError: ({ error }) =>
         this.logFailure(conversationId, agent.modelId, error),
