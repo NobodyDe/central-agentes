@@ -210,6 +210,11 @@ export const messageMetadataSchema = z.object({
     .object({
       file: fileSchema,
       scope: z.string(),
+      pages: z.array(z.number().int().positive()).optional(),
+      pageCount: z.number().int().positive().optional(),
+      lastPage: z.number().int().positive().optional(),
+      canPreview: z.boolean().optional(),
+      partial: z.boolean().optional(),
       sheet: z.string().optional(),
       range: z.string().optional(),
       headerRow: z.number().optional(),
