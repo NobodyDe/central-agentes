@@ -18,7 +18,7 @@ export class WebSearchService {
     @Inject(SEARCH_BACKEND) private readonly backend: SearchBackend | null,
   ) {}
 
-  tools(): ToolSet | undefined {
+  tools(allow?: (query: string) => boolean): ToolSet | undefined {
     const backend = this.backend;
     if (backend === null) return undefined;
     return {
@@ -28,7 +28,10 @@ export class WebSearchService {
         inputSchema: webSearchInputSchema,
         outputSchema: webSearchOutputSchema,
         execute: async ({ query }, { abortSignal }) => ({
-          results: await backend.search(query, abortSignal),
+          results:
+            !allow || allow(query)
+              ? await backend.search(query, abortSignal)
+              : [],
         }),
       }),
     };

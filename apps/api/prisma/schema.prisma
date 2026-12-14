@@ -75,9 +75,10 @@ model Conversation {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  agent    Agent     @relation(fields: [agentId], references: [id])
-  user     User      @relation(fields: [userId], references: [id])
+  agent    Agent              @relation(fields: [agentId], references: [id])
+  user     User               @relation(fields: [userId], references: [id])
   messages Message[]
+  files    ConversationFile[]
   llmCalls LlmCall[]
 
   @@index([userId, updatedAt])
@@ -93,11 +94,32 @@ model Message {
   status         MessageStatus
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   llmCall      LlmCall?
+  files        ConversationFile[]
 
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+model ConversationFile {
+  id             String   @id @default(uuid(7))
+  conversationId String   @map("conversation_id")
+  messageId      String?  @map("message_id")
+  sourceId       String?  @map("source_id")
+  name           String
+  size           Int
+  bytes          Bytes
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message      Message?           @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  source       ConversationFile?  @relation("Derived", fields: [sourceId], references: [id], onDelete: SetNull)
+  outputs      ConversationFile[] @relation("Derived")
+
+  @@index([conversationId])
+  @@index([messageId])
+  @@map("conversation_files")
 }
 
 model LlmCall {

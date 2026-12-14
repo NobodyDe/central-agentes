@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AgentAvatar } from "@/features/agents/components/agent-avatar";
 import { cn } from "@/lib/utils";
 import type { ChatAgentItem } from "../types";
 
@@ -13,8 +13,6 @@ export function ChatSidebarItem({
   isSelected = false,
   onSelect,
 }: ChatSidebarItemProps) {
-  const initial = chat.name.trim()[0]?.toUpperCase() ?? "A";
-
   return (
     <button
       type="button"
@@ -24,12 +22,11 @@ export function ChatSidebarItem({
         isSelected && "bg-accent",
       )}
     >
-      <Avatar className="size-10 shrink-0 rounded-xl">
-        <AvatarImage src={chat.avatarUrl} alt={chat.name} />
-        <AvatarFallback className="rounded-xl text-xs font-medium">
-          {initial}
-        </AvatarFallback>
-      </Avatar>
+      <AgentAvatar
+        name={chat.name}
+        avatarUrl={chat.avatarUrl ?? null}
+        className="size-11 shrink-0"
+      />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">

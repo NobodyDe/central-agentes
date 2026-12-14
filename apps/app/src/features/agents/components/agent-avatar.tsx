@@ -18,13 +18,21 @@ export function AgentAvatar({
   imageClassName,
   fallbackIcon = false,
 }: AgentAvatarProps) {
+  const hasPhoto = Boolean(avatarUrl);
+
   return (
-    <Avatar className={cn("size-10 bg-muted/60", className)}>
+    <Avatar
+      className={cn(
+        "size-12",
+        hasPhoto ? "rounded-none bg-transparent after:hidden" : "bg-muted/60",
+        className,
+      )}
+    >
       {avatarUrl && (
         <AvatarImage
           src={avatarUrl}
           alt={`Foto do agente ${name}`}
-          className={cn("object-contain p-0.5", imageClassName)}
+          className={cn("rounded-none object-contain p-0", imageClassName)}
         />
       )}
       <AvatarFallback className="bg-muted font-medium text-muted-foreground">

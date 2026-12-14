@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { modelLabelFor, useAgents, useModels } from "../agents/agents-api";
 import { AgentFormSheet } from "../agents/components/agent-form-sheet";
@@ -26,11 +26,19 @@ export function ChatPage() {
   const { conversationId } = useParams();
   const navigate = useNavigate();
   const conversations = useConversations();
+  const agents = useAgents();
   const { startChat } = useStartChat();
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [agentSheetOpen, setAgentSheetOpen] = useState(false);
 
-  const chats = (conversations.data ?? []).map(toChatAgentItem);
+  const agentAvatars = useMemo(
+    () => new Map((agents.data ?? []).map((a) => [a.id, a.avatarUrl])),
+    [agents.data],
+  );
+
+  const chats = (conversations.data ?? []).map((summary) =>
+    toChatAgentItem(summary, agentAvatars.get(summary.agentId)),
+  );
 
   return (
     <div className="flex h-svh w-full overflow-hidden">
@@ -79,14 +87,17 @@ function ConversationPane({ conversationId }: { conversationId: string }) {
   const summary = conversations.data?.find((c) => c.id === conversationId);
   if (!summary) return <Notice>Conversa não encontrada.</Notice>;
 
-  const modelId = agents.data?.find((a) => a.id === summary.agentId)?.modelId;
-  const modelLabel = modelId ? modelLabelFor(models.data, modelId) : "";
+  const agent = agents.data?.find((a) => a.id === summary.agentId);
+  const modelLabel = agent?.modelId
+    ? modelLabelFor(models.data, agent.modelId)
+    : "";
 
   return (
     <ConversationView
       conversationId={conversationId}
       initialMessages={messages.data as ChatUIMessage[]}
       agentName={summary.agentName}
+      agentAvatarUrl={agent?.avatarUrl ?? null}
       modelLabel={modelLabel}
     />
   );

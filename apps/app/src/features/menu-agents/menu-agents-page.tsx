@@ -6,8 +6,22 @@ import {
   agentDepartmentSchema,
 } from "@central-agentes/contracts";
 import { cn } from "cn";
-import { BotIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  BotIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
+import {
+  type MouseEvent as ReactMouseEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +54,203 @@ function parseDepartmentParam(raw: string | null): DepartmentFilter {
   if (!raw) return "all";
   const parsed = agentDepartmentSchema.safeParse(raw);
   return parsed.success ? parsed.data : "all";
+}
+
+type DepartmentFilterBarProps = {
+  selectedDepartment: DepartmentFilter;
+  onSelect: (next: DepartmentFilter) => void;
+};
+
+function DepartmentFilterBar({
+  selectedDepartment,
+  onSelect,
+}: DepartmentFilterBarProps) {
+  const scrollRef = useRef<HTMLElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragStateRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
+  const suppressClickRef = useRef(false);
+
+  const updateScrollEdges = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    let active = true;
+    updateScrollEdges();
+    const observer = new ResizeObserver(updateScrollEdges);
+    observer.observe(el);
+    document.fonts?.ready.then(() => {
+      if (active) updateScrollEdges();
+    });
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [updateScrollEdges]);
+
+  useEffect(() => {
+    function handleMouseMove(event: MouseEvent) {
+      const state = dragStateRef.current;
+      const el = scrollRef.current;
+      if (!state.active || !el) return;
+
+      const deltaX = event.clientX - state.startX;
+      if (!state.moved && Math.abs(deltaX) > 4) {
+        state.moved = true;
+        setIsDragging(true);
+      }
+      if (state.moved) {
+        el.scrollLeft = state.startScrollLeft - deltaX;
+      }
+    }
+
+    function handleMouseUp() {
+      const state = dragStateRef.current;
+      if (!state.active) return;
+      if (state.moved) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+      }
+      state.active = false;
+      state.moved = false;
+      setIsDragging(false);
+    }
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, []);
+
+  function handleMouseDown(event: ReactMouseEvent<HTMLElement>) {
+    if (event.button !== 0) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    dragStateRef.current = {
+      active: true,
+      startX: event.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+  }
+
+  function handleClickCapture(event: ReactMouseEvent<HTMLElement>) {
+    if (!suppressClickRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClickRef.current = false;
+  }
+
+  function scrollByDirection(direction: -1 | 1) {
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = Math.max(180, Math.round(el.clientWidth * 0.55));
+    el.scrollBy({ left: direction * step, behavior: "smooth" });
+  }
+
+  return (
+    <div className="relative min-w-0 flex-1">
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-background via-background/85 to-transparent transition-opacity duration-200",
+          canScrollLeft ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-background via-background/85 to-transparent transition-opacity duration-200",
+          canScrollRight ? "opacity-100" : "opacity-0",
+        )}
+      />
+
+      {canScrollLeft && (
+        <button
+          type="button"
+          onClick={() => scrollByDirection(-1)}
+          aria-label="Rolar categorias para a esquerda"
+          className="absolute top-1/2 left-0 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-border/80 bg-background/95 text-muted-foreground shadow-sm backdrop-blur-xs transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <ChevronLeftIcon className="size-4" />
+        </button>
+      )}
+
+      <nav
+        ref={scrollRef}
+        aria-label="Filtrar por diretoria"
+        onScroll={updateScrollEdges}
+        onMouseDown={handleMouseDown}
+        onClickCapture={handleClickCapture}
+        className={cn(
+          "flex items-center gap-1.5 overflow-x-auto select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+          isDragging ? "cursor-grabbing" : "cursor-grab",
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => onSelect("all")}
+          aria-pressed={selectedDepartment === "all"}
+          className={cn(
+            "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+            selectedDepartment === "all"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+          )}
+        >
+          Todos
+        </button>
+
+        {AGENT_DEPARTMENTS.map((dept) => {
+          const active = selectedDepartment === dept;
+          return (
+            <button
+              key={dept}
+              type="button"
+              onClick={() => onSelect(dept)}
+              aria-pressed={active}
+              className={cn(
+                "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                active
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              {AGENT_DEPARTMENT_LABELS[dept]}
+            </button>
+          );
+        })}
+      </nav>
+
+      {canScrollRight && (
+        <button
+          type="button"
+          onClick={() => scrollByDirection(1)}
+          aria-label="Rolar categorias para a direita"
+          className="absolute top-1/2 right-0 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-border/80 bg-background/95 text-muted-foreground shadow-sm backdrop-blur-xs transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <ChevronRightIcon className="size-4" />
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function MenuAgentsPage() {
@@ -202,44 +413,10 @@ export function MenuAgentsPage() {
       </header>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <nav
-          aria-label="Filtrar por diretoria"
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"
-        >
-          <button
-            type="button"
-            onClick={() => setDepartmentFilter("all")}
-            aria-pressed={selectedDepartment === "all"}
-            className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-              selectedDepartment === "all"
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
-          >
-            Todos
-          </button>
-
-          {AGENT_DEPARTMENTS.map((dept) => {
-            const active = selectedDepartment === dept;
-            return (
-              <button
-                key={dept}
-                type="button"
-                onClick={() => setDepartmentFilter(dept)}
-                aria-pressed={active}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                {AGENT_DEPARTMENT_LABELS[dept]}
-              </button>
-            );
-          })}
-        </nav>
+        <DepartmentFilterBar
+          selectedDepartment={selectedDepartment}
+          onSelect={setDepartmentFilter}
+        />
 
         <div className="relative w-full shrink-0 lg:w-64">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />

@@ -6,6 +6,7 @@ import { MessageScrollerProvider } from "@/components/ui/message-scroller";
 import { chatFetch } from "@/lib/api-client";
 import type { ChatUIMessage } from "../types";
 import { ChatComposer } from "./chat-composer";
+import { ChatHeader } from "./chat-header";
 import { MessageList } from "./message-list";
 import { TestEnvironmentBanner } from "./test-environment-banner";
 
@@ -13,6 +14,7 @@ type ConversationViewProps = {
   conversationId: string;
   initialMessages: ChatUIMessage[];
   agentName: string;
+  agentAvatarUrl: string | null;
   modelLabel: string;
 };
 
@@ -20,6 +22,7 @@ export function ConversationView({
   conversationId,
   initialMessages,
   agentName,
+  agentAvatarUrl,
   modelLabel,
 }: ConversationViewProps) {
   const queryClient = useQueryClient();
@@ -30,7 +33,12 @@ export function ConversationView({
         // Erro antes do stream chega ao useChat como ApiError legível.
         fetch: chatFetch,
         prepareSendMessagesRequest: ({ messages, trigger }) => ({
-          body: { message: messages.at(-1), trigger },
+          body: {
+            message: messages.at(-1),
+            trigger,
+            fileId: messages.at(-1)?.metadata?.file?.id,
+            skipFiles: messages.at(-1)?.metadata?.skipFiles,
+          },
         }),
       }),
     [conversationId],
@@ -55,20 +63,41 @@ export function ConversationView({
   return (
     <MessageScrollerProvider autoScroll>
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="border-b border-border px-4 py-3">
-          <h1 className="text-sm font-semibold">{agentName}</h1>
-          <p className="text-xs text-muted-foreground">{modelLabel}</p>
-        </header>
+        <ChatHeader
+          agentName={agentName}
+          agentAvatarUrl={agentAvatarUrl}
+          modelLabel={modelLabel}
+        />
         <TestEnvironmentBanner />
         <MessageList
+          conversationId={conversationId}
           messages={messages}
           isStreaming={streaming}
           error={error}
           onRetry={() => regenerate()}
         />
         <ChatComposer
+          conversationId={conversationId}
+          files={[
+            ...new Map(
+              messages.flatMap((m) =>
+                m.metadata?.file
+                  ? [[m.metadata.file.id, m.metadata.file] as const]
+                  : [],
+              ),
+            ).values(),
+          ]}
           status={status}
-          onSend={(text) => sendMessage({ text })}
+          recent={
+            messages.findLast((m) => m.role === "user" && m.metadata?.file)
+              ?.metadata?.file
+          }
+          onSend={(text, file, skipFiles) =>
+            sendMessage({
+              text,
+              metadata: file ? { file } : skipFiles ? { skipFiles } : undefined,
+            })
+          }
           onStop={stop}
         />
       </section>

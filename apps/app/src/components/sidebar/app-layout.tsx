@@ -14,7 +14,7 @@ export function AppLayout() {
     <TooltipProvider delayDuration={0}>
       <SidebarProvider open={false} style={SIDEBAR_STYLE}>
         <AppSidebar />
-        <SidebarInset className="min-h-svh bg-background">
+        <SidebarInset className="min-h-svh min-w-0 bg-background">
           <Outlet />
         </SidebarInset>
       </SidebarProvider>

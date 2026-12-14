@@ -19,6 +19,7 @@ import type { ChatUIMessage } from "../types";
 import { MessageItem } from "./message-item";
 
 type MessageListProps = {
+  conversationId: string;
   messages: ChatUIMessage[];
   isStreaming: boolean;
   error?: Error;
@@ -26,6 +27,7 @@ type MessageListProps = {
 };
 
 export function MessageList({
+  conversationId,
   messages,
   isStreaming,
   error,
@@ -60,7 +62,7 @@ export function MessageList({
         <MessageScrollerViewport>
           <MessageScrollerContent
             aria-busy={isStreaming}
-            className="mx-auto w-full max-w-3xl gap-6 px-4 py-6"
+            className="mx-auto w-full max-w-3xl gap-3.5 px-4 py-6"
           >
             {messages.map((message) => (
               <MessageScrollerItem
@@ -69,6 +71,7 @@ export function MessageList({
                 scrollAnchor={message.role === "user"}
               >
                 <MessageItem
+                  conversationId={conversationId}
                   message={message}
                   isStreaming={isStreaming && message.id === last?.id}
                 />
@@ -77,7 +80,7 @@ export function MessageList({
 
             {isStreaming && !lastHasText && (
               <MessageScrollerItem messageId="__thinking__">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-white/6 bg-[#212121] px-4 py-2.5 text-sm text-muted-foreground">
                   <LoaderCircleIcon className="size-4 animate-spin" />
                   <span>Pensando…</span>
                 </div>
