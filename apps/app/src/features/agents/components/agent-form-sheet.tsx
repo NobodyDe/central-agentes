@@ -177,8 +177,7 @@ export function AgentFormSheet({
                       name={currentName}
                       avatarUrl={selectedUrl}
                       fallbackIcon
-                      className="size-12 shrink-0 rounded-xl after:rounded-xl"
-                      imageClassName="rounded-xl p-0.5"
+                      className="size-14 shrink-0"
                     />
                     <div className="min-w-0 text-xs text-muted-foreground">
                       <p className="font-medium text-foreground">

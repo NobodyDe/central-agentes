@@ -64,15 +64,15 @@ export function MessageItem({
   if (message.role === "user") {
     return (
       <Message align="end">
-        <MessageContent>
+        <MessageContent className="gap-1.5">
           {download}
           {message.metadata?.skipFiles && (
             <span className="text-xs text-muted-foreground">
               Sem consulta a arquivos
             </span>
           )}
-          <Bubble align="end" variant="muted">
-            <BubbleContent className="whitespace-pre-wrap">
+          <Bubble align="end" variant="user" className="max-w-[78%]">
+            <BubbleContent className="rounded-2xl px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap">
               {text}
             </BubbleContent>
           </Bubble>
@@ -82,7 +82,7 @@ export function MessageItem({
   }
 
   return (
-    <Message>
+    <Message align="start">
       <MessageContent className="gap-2">
         {searches.map((part) => (
           <WebSearchPart key={part.toolCallId} part={part} />
@@ -122,10 +122,18 @@ export function MessageItem({
             )}
           </div>
         )}
-        {text && <Streamdown isAnimating={isStreaming}>{text}</Streamdown>}
+        {text && (
+          <Bubble align="start" variant="agent" className="max-w-[82%]">
+            <BubbleContent className="rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+              <Streamdown isAnimating={isStreaming}>{text}</Streamdown>
+            </BubbleContent>
+          </Bubble>
+        )}
         {download}
         {statusLabel && (
-          <p className="text-xs italic text-muted-foreground">{statusLabel}</p>
+          <p className="px-1 text-xs italic text-muted-foreground">
+            {statusLabel}
+          </p>
         )}
       </MessageContent>
     </Message>

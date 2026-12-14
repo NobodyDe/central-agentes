@@ -32,8 +32,7 @@ export function AgentCard({
       <AgentAvatar
         name={agent.name}
         avatarUrl={agent.avatarUrl}
-        className="mt-0.5 size-11 shrink-0 rounded-xl after:rounded-xl"
-        imageClassName="rounded-xl p-0.5"
+        className="mt-0.5 size-14 shrink-0"
       />
 
       <div className="min-w-0 flex-1 space-y-1.5">

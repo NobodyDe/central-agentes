@@ -6,6 +6,7 @@ import { MessageScrollerProvider } from "@/components/ui/message-scroller";
 import { chatFetch } from "@/lib/api-client";
 import type { ChatUIMessage } from "../types";
 import { ChatComposer } from "./chat-composer";
+import { ChatHeader } from "./chat-header";
 import { MessageList } from "./message-list";
 import { TestEnvironmentBanner } from "./test-environment-banner";
 
@@ -13,6 +14,7 @@ type ConversationViewProps = {
   conversationId: string;
   initialMessages: ChatUIMessage[];
   agentName: string;
+  agentAvatarUrl: string | null;
   modelLabel: string;
 };
 
@@ -20,6 +22,7 @@ export function ConversationView({
   conversationId,
   initialMessages,
   agentName,
+  agentAvatarUrl,
   modelLabel,
 }: ConversationViewProps) {
   const queryClient = useQueryClient();
@@ -60,10 +63,11 @@ export function ConversationView({
   return (
     <MessageScrollerProvider autoScroll>
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="border-b border-border px-4 py-3">
-          <h1 className="text-sm font-semibold">{agentName}</h1>
-          <p className="text-xs text-muted-foreground">{modelLabel}</p>
-        </header>
+        <ChatHeader
+          agentName={agentName}
+          agentAvatarUrl={agentAvatarUrl}
+          modelLabel={modelLabel}
+        />
         <TestEnvironmentBanner />
         <MessageList
           conversationId={conversationId}

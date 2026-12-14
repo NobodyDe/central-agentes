@@ -16,7 +16,7 @@ export interface ChatProject {
 export interface ChatAgentItem {
   id: string;
   name: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
   badge?: string;
   lastMessage: string;
   lastMessageAt: string;
@@ -41,10 +41,14 @@ function formatUpdatedAt(iso: string): string {
     : dayFormat.format(date);
 }
 
-export function toChatAgentItem(summary: ConversationSummary): ChatAgentItem {
+export function toChatAgentItem(
+  summary: ConversationSummary,
+  avatarUrl?: string | null,
+): ChatAgentItem {
   return {
     id: summary.id,
     name: summary.agentName,
+    avatarUrl: avatarUrl ?? null,
     lastMessage: summary.title ?? summary.lastMessagePreview ?? "",
     lastMessageAt: formatUpdatedAt(summary.updatedAt),
     unreadCount: 0,
