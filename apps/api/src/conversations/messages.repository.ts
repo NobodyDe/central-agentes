@@ -19,6 +19,31 @@ import { PrismaService } from "../prisma/prisma.service.js";
 export class MessagesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async lastPdfPage(
+    conversationId: string,
+    userId: string,
+    fileId: string,
+    at: Date,
+  ) {
+    const row = await this.prisma.message.findFirst({
+      where: {
+        conversationId,
+        conversation: { userId },
+        role: "assistant",
+        status: "completa",
+        createdAt: { lte: at },
+        AND: [
+          { metadata: { path: ["consulted", "file", "id"], equals: fileId } },
+          { metadata: { path: ["consulted", "lastPage"], gt: 0 } },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      select: { metadata: true },
+    });
+    return messageMetadataSchema.safeParse(row?.metadata).data?.consulted
+      ?.lastPage;
+  }
+
   async lastSheet(
     conversationId: string,
     userId: string,

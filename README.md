@@ -42,7 +42,15 @@ Hub interno de agentes com chat, busca na web e arquivos. É um ambiente de test
 
 ## Arquivos no chat
 
-No chat, use **+ → Anexar arquivo** para enviar XLSX ou texto UTF-8 (TXT, Markdown ou CSV) de até 5 MiB. Faça perguntas seguintes na mesma conversa sem reenviar o arquivo. O agente recebe referências de até seis arquivos e consulta um por pergunta. Use **Reutilizar da conversa** para escolher a fonte ou **Não usar agora** para pular a consulta naquele envio. O histórico das respostas anteriores continua disponível.
+No chat, use **+ → Anexar arquivo** para enviar PDF, XLSX ou texto UTF-8 (TXT, Markdown ou CSV) de até 5 MiB. Faça perguntas seguintes na mesma conversa sem reenviar o arquivo. O agente recebe referências de até seis arquivos e consulta um por pergunta. Use **Reutilizar da conversa** para escolher a fonte ou **Não usar agora** para pular a consulta naquele envio. O histórico das respostas anteriores continua disponível.
+
+### PDF
+
+- Anexe um PDF de até 5 MiB e 50 páginas. A capa é a página 1. Peça “Resuma as páginas 2 a 4” ou “Procure a palavra renovação em todo o contrato”. O chat informa as páginas consultadas e permite abri-las quando o arquivo é compatível. Alguns leitores podem ignorar o número da página no link.
+- Para criar um relatório, peça “Gere um relatório PDF com os resultados”. A saída usa A4, títulos, listas simples e paginação. A fonte suporta português e pode rejeitar emojis ou outros alfabetos.
+- Para extrair, remover ou reordenar páginas, indique os números e a ordem. Exemplo: “Extraia as páginas 3, 1 e 2 nessa ordem”. A ferramenta cria uma cópia, mantém o original e não remove dados sensíveis de forma segura.
+- A leitura usa o texto digital disponível, sem OCR ou interpretação de imagens. O processamento examina até 200 mil caracteres, com até 6 mil caracteres de conteúdo por turno. Para aprofundar, selecione um intervalo menor. Confira tabelas e colunas no original.
+- Arquivos com senha não são aceitos. Assinaturas, ações, anotações, formulários e outros recursos avançados podem impedir a cópia e a visualização direta. O processamento de PDF e Excel compartilha o limite de dois trabalhos simultâneos, com prazo de 10 segundos por trabalho.
 
 ### Excel
 

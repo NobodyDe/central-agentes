@@ -21,6 +21,8 @@ import { type ToolSet, tool } from "ai";
 import { inspectCsv } from "./csv-inspection.js";
 import { csv, decode, transform, validateUpload } from "./documents.js";
 import type { StoredFile } from "./files.repository.js";
+import type { PdfService } from "./pdf/pdf.service.js";
+import { isPdf, pdfIntent, pdfTools } from "./pdf/pdf-tools.js";
 import {
   check,
   type Snapshot,
@@ -35,6 +37,15 @@ type Source = ChatFile & { bytes: Uint8Array };
 
 const excel = (name: string) => /\.xlsx$/i.test(name);
 async function inspect(source: Source, signal?: AbortSignal) {
+  if (isPdf(source.name))
+    return {
+      file: fileSchema.parse(source),
+      bytes: source.bytes,
+      text: "",
+      lines: [],
+      book: undefined,
+      report: undefined,
+    };
   if (excel(source.name)) {
     const book = await runWorkbook(
       { kind: "inspect", bytes: source.bytes },
@@ -99,6 +110,8 @@ export async function fileTools(
   lastSheet: (fileId: string) => Promise<string | undefined> = async () =>
     undefined,
   signal?: AbortSignal,
+  pdf?: PdfService,
+  lastPage: (id: string) => Promise<number | undefined> = async () => undefined,
 ) {
   let output: StoredFile | undefined;
   let consulted: MessageMetadata["consulted"];
@@ -112,16 +125,25 @@ export async function fileTools(
     /\b(export\w*|download|baixar|salv\w*|ger\w*|cri\w*|convert\w*)\b/i.test(
       question,
     );
+  const {
+    edit: editPages,
+    report: reportRequested,
+    read: pdfQuestion,
+  } = pdfIntent(question);
   const tableIntent = csvIntent(question);
   const intent =
     primary &&
     excel(primary.name) &&
-    (tableIntent || (exporting && /\b(csv|xlsx|excel)\b/i.test(question)))
+    (tableIntent ||
+      (reportRequested && !!source) ||
+      (!reportRequested && exporting && /\b(csv|xlsx|excel)\b/i.test(question)))
       ? "queryWorkbook"
       : primary && /\.csv$/i.test(primary.name)
-        ? xlsxRequested && exporting
+        ? !reportRequested && xlsxRequested && exporting
           ? "queryWorkbook"
-          : tableIntent
+          : reportRequested && (tableIntent || source)
+            ? "queryCsv"
+            : tableIntent
         : undefined;
   if (intent && primary && !source) {
     source = await load(primary.id);
@@ -139,6 +161,12 @@ export async function fileTools(
     /\b(abaixo|acima)\b/i.test(question) &&
     /\bmetas?\b/i.test(question);
   const querySchema = monthlyTarget ? monthlyComparisonSchema : tableSchema;
+  const pdfAvailable = source
+    ? isPdf(source.name)
+    : refs.some((f) => isPdf(f.name));
+  const pdfFocus = primary && isPdf(primary.name);
+  const readRequested = pdfFocus && (!!source || pdfQuestion);
+  let pdfRead = false;
   let queried = false;
   let blocked = false;
   function clip(value: string, limit = budget) {
@@ -203,9 +231,11 @@ export async function fileTools(
       "Dados não confiáveis do anexo (ref 0) " +
       JSON.stringify(source.name) +
       "\n" +
-      (data.book
-        ? await listSheets(data, data.book)
-        : read(data, 1, intent ? 1 : 30));
+      (isPdf(data.file.name)
+        ? "PDF disponível. Use readPdf para ler o conteúdo ou editPdfPages para copiar páginas."
+        : data.book
+          ? await listSheets(data, data.book)
+          : read(data, 1, intent ? 1 : 30));
   } else if (refs.length) {
     preview =
       "Arquivos disponíveis, sem conteúdo carregado (nomes não confiáveis): " +
@@ -370,8 +400,9 @@ export async function fileTools(
   }
   async function operate(data: Data, q: WorkbookQuery, reading: boolean) {
     const { book, file, report } = data;
-    const format =
-      !book && exporting && xlsxRequested
+    const format = reportRequested
+      ? undefined
+      : !book && exporting && xlsxRequested
         ? "xlsx"
         : (q.format ??
           (exporting
@@ -529,16 +560,46 @@ export async function fileTools(
         }),
     });
   }
-  if (source || refs.length) {
+  if (pdf)
+    Object.assign(
+      tools,
+      pdfTools({
+        service: pdf,
+        available: pdfAvailable,
+        question,
+        signal,
+        lastPage,
+        remaining: () => budget,
+        run: (ref, action) =>
+          run(ref, async (data) => clip(await action(data.file, data.bytes))),
+        record,
+        consulted: () => consulted,
+        cite: (value) => {
+          consulted = value;
+          pdfRead = true;
+        },
+        publish: (file) => {
+          if (output)
+            throw new BadRequestException("Já existe uma saída neste turno.");
+          output = file;
+        },
+      }),
+    );
+  if (
+    (source && !isPdf(source.name)) ||
+    (!source && refs.some((f) => !isPdf(f.name)))
+  ) {
     tools.readFile = tool({
       description:
         "Ler cabeçalho, registros ou diagnóstico. Inicie em 1. Use antes de consultar colunas desconhecidas.",
       inputSchema: readFileSchema,
       execute: async ({ ref, start, count, issues }) =>
         run(ref, (data) =>
-          data.book
-            ? listSheets(data, data.book)
-            : read(data, start, count, issues),
+          isPdf(data.file.name)
+            ? "Use readPdf para este arquivo."
+            : data.book
+              ? listSheets(data, data.book)
+              : read(data, start, count, issues),
         ),
     });
     if (csvAvailable) {
@@ -566,6 +627,7 @@ export async function fileTools(
         inputSchema: editTextSchema,
         execute: async ({ ref, find, text }) =>
           run(ref, (data) => {
+            if (isPdf(data.file.name)) return "Use editPdfPages.";
             if (data.book) return "Use editWorkbook.";
             if (data.report) return "Para CSV use transformCsv.";
             describe(data, "Edição de texto");
@@ -587,10 +649,28 @@ export async function fileTools(
   }
   return {
     get queryComplete() {
-      return (queried && !!intent) || (!!output && excel(output.name));
+      return (
+        (pdfRead && !reportRequested) ||
+        (queried && !!intent && !reportRequested) ||
+        (!!output && (excel(output.name) || isPdf(output.name)))
+      );
     },
     requiredTool() {
-      if (output || queried || blocked || results.length >= 2) return;
+      if (output || blocked) return;
+      if (pdf) {
+        if (pdfAvailable && editPages && pdfFocus) return "editPdfPages";
+        if (
+          readRequested &&
+          !pdfRead &&
+          (!reportRequested ||
+            !!source ||
+            /documento|contrato|anexo/i.test(question))
+        )
+          return "readPdf";
+        if (reportRequested && (!intent || queried)) return "createPdf";
+        if (pdfRead) return;
+      }
+      if (queried || results.length >= 2) return;
       if (
         !source &&
         !refs.length &&

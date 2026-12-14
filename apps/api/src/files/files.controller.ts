@@ -1,5 +1,6 @@
 import { MAX_FILE_BYTES } from "@central-agentes/contracts";
 import {
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -39,6 +40,25 @@ export class FilesController {
       .attachment(file.name)
       .set("Cache-Control", "private, no-store")
       .set("X-Content-Type-Options", "nosniff")
+      .send(Buffer.from(file.bytes));
+  }
+  @Get(":fileId/preview")
+  async preview(
+    @Param("id") id: string,
+    @Param("fileId") fileId: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.files.get(id, fileId);
+    const info = await this.files.pdf.inspect(file.name, file.bytes);
+    if (info.restriction)
+      throw new BadRequestException(
+        "Visualização indisponível para este documento.",
+      );
+    res
+      .set("Cache-Control", "private, no-store")
+      .set("X-Content-Type-Options", "nosniff")
+      .set("Content-Disposition", "inline")
+      .type("application/pdf")
       .send(Buffer.from(file.bytes));
   }
   @Delete(":fileId")

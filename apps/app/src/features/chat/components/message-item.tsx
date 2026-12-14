@@ -95,6 +95,29 @@ export function MessageItem({
                 `${consulted.sheet}${consulted.range ? `!${consulted.range}` : ""} · `}
               {consulted.scope}
             </p>
+            {consulted.pages?.length ? (
+              <nav
+                className="mt-1 flex flex-wrap gap-1"
+                aria-label="Páginas do PDF"
+              >
+                {consulted.pages.map((page) =>
+                  consulted.canPreview ? (
+                    <a
+                      key={page}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href={`/api/conversations/${conversationId}/files/${consulted.file.id}/preview#page=${page}`}
+                      className="rounded border px-1.5 py-0.5 hover:bg-muted"
+                      aria-label={`Abrir página ${page} de ${consulted.file.name}`}
+                    >
+                      p. {page}
+                    </a>
+                  ) : (
+                    <span key={page}>p. {page}</span>
+                  ),
+                )}
+              </nav>
+            ) : null}
             {file && consulted.changes?.length ? (
               <details className="mt-2 rounded-lg border p-2">
                 <summary className="cursor-pointer">

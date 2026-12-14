@@ -135,7 +135,7 @@ export function ChatComposer({
           ref={input}
           type="file"
           className="hidden"
-          accept=".xlsx,.csv,.md,.txt"
+          accept=".pdf,.xlsx,.csv,.md,.txt"
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
@@ -221,8 +221,8 @@ export function ChatComposer({
                   Anexar arquivo
                 </DropdownMenuItem>
                 <p className="px-2 pb-1 text-xs text-muted-foreground">
-                  XLSX, CSV, TXT ou MD até 5 MiB. Use dados fictícios. Trechos
-                  serão enviados à IA.
+                  PDF, XLSX, CSV, TXT ou MD até 5 MiB. Use dados fictícios.
+                  Trechos serão enviados à IA.
                 </p>
                 {files.length > 0 && (
                   <p className="px-2 py-1 text-xs font-medium">
