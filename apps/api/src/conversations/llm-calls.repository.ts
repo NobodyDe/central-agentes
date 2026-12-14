@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { LlmCallStatus, MessageStatus, Prisma } from "@prisma/client";
+import { insertFile, type StoredFile } from "../files/files.repository.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 export type RecordLlmCallInput = {
@@ -20,6 +21,7 @@ export type RecordLlmCallInput = {
   finishReason: string | null;
   durationMs: number;
   reply: {
+    file?: StoredFile;
     id: string;
     parts: Prisma.InputJsonValue;
     metadata: Prisma.InputJsonValue;
@@ -46,6 +48,14 @@ export class LlmCallsRepository {
           },
         });
       }
+      if (reply?.file)
+        await insertFile(
+          tx,
+          input.userId,
+          input.conversationId,
+          reply.file,
+          reply.id,
+        );
       await tx.llmCall.create({
         data: {
           conversationId: input.conversationId,

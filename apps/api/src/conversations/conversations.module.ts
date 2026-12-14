@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AgentsModule } from "../agents/agents.module.js";
+import { FilesModule } from "../files/files.module.js";
 import { LlmModule } from "../llm/llm.module.js";
 import { UsersModule } from "../users/users.module.js";
 import { WebSearchModule } from "../web-search/web-search.module.js";
@@ -12,7 +13,7 @@ import { LlmCallsRepository } from "./llm-calls.repository.js";
 import { MessagesRepository } from "./messages.repository.js";
 
 @Module({
-  imports: [AgentsModule, UsersModule, LlmModule, WebSearchModule],
+  imports: [AgentsModule, UsersModule, LlmModule, WebSearchModule, FilesModule],
   controllers: [ConversationsController, ChatController],
   providers: [
     ConversationsService,

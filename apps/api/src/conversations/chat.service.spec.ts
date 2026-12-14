@@ -12,6 +12,7 @@ import {
 } from "ai";
 import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FilesService } from "../files/files.service.js";
 import type { LlmService } from "../llm/llm.service.js";
 import {
   LLM_ERROR_MESSAGES,
@@ -202,6 +203,8 @@ const setup = (
     setTitleIfEmpty: vi.fn().mockResolvedValue(undefined),
   };
   const messages = {
+    recentFiles: vi.fn().mockResolvedValue([]),
+    previousSource: vi.fn(),
     findById: vi.fn().mockResolvedValue(null),
     create: vi
       .fn()
@@ -221,6 +224,7 @@ const setup = (
     describeError: toLlmFailure,
   };
   const user = { userId: () => "u1" };
+  const files = { get: vi.fn() };
   const service = new ChatService(
     conversations as unknown as ConversationsRepository,
     messages as unknown as MessagesRepository,
@@ -228,8 +232,9 @@ const setup = (
     llm as unknown as LlmService,
     user as unknown as CurrentUserService,
     webSearch as WebSearchService,
+    files as unknown as FilesService,
   );
-  return { conversations, messages, llmCalls, llm, model, service };
+  return { conversations, messages, llmCalls, llm, model, service, files };
 };
 
 const recorded = async (
@@ -240,6 +245,244 @@ const recorded = async (
 };
 
 describe("ChatService.reply", () => {
+  const original = {
+    id: crypto.randomUUID(),
+    name: "fonte.csv",
+    size: 45,
+    selected: true,
+    generated: false,
+  };
+  it("consulta a fonte em dois passos sem reenviar bytes ou gerar outro download", async () => {
+    const model = perCallModel((call) =>
+      call === 0
+        ? [
+            {
+              type: "tool-call",
+              toolCallId: `c${call}`,
+              toolName: "queryCsv",
+              input: JSON.stringify({
+                groupBy: "mes",
+                left: "valor",
+                operator: "lt",
+                right: "meta",
+              }),
+            },
+            ...toolCall().slice(1),
+          ]
+        : [...text("Fevereiro"), { type: "text-end", id: "t1" }, finish()],
+    );
+    const { service, messages, files, llmCalls } = setup(model);
+    messages.recentFiles.mockResolvedValue([
+      original,
+      {
+        ...original,
+        id: crypto.randomUUID(),
+        name: "resultado.csv",
+        selected: false,
+        generated: true,
+      },
+    ]);
+    files.get.mockResolvedValue({
+      ...original,
+      messageId: "old",
+      bytes: Buffer.from("mes,valor,meta\nJan,300,100\nFev,25,100"),
+    });
+    const followup = request();
+    followup.message.parts[0].text = "Quais meses ficaram abaixo da meta?";
+    await readAll(
+      await service.reply("c1", followup, new AbortController().signal),
+    );
+    expect(model.doStreamCalls[0]?.toolChoice).toMatchObject({
+      type: "tool",
+      toolName: "queryCsv",
+    });
+    expect(model.doStreamCalls[0]?.tools?.map((t) => t.name)).toEqual([
+      "queryCsv",
+    ]);
+    expect(files.get).toHaveBeenCalledExactlyOnceWith("c1", original.id);
+    expect(JSON.stringify(model.doStreamCalls[0]?.prompt)).not.toContain("Fev");
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("25,00");
+    const saved = await recorded(llmCalls);
+    expect(saved.reply?.file).toBeUndefined();
+    expect(saved.reply?.metadata).toMatchObject({
+      consulted: { file: { id: original.id } },
+    });
+  });
+  it("não carrega o arquivo em perguntas independentes nem mistura dados com busca", async () => {
+    const backend = searchBackend();
+    const model = perCallModel((call) =>
+      !call
+        ? toolCall()
+        : [...text("OK"), { type: "text-end", id: "t1" }, finish()],
+    );
+    const { service, messages, files } = setup(
+      model,
+      new WebSearchService(backend),
+    );
+    messages.recentFiles.mockResolvedValue([original]);
+    const input = request();
+    input.message.parts[0].text = "clima";
+    await readAll(
+      await service.reply("c1", input, new AbortController().signal),
+    );
+    expect(backend.search).toHaveBeenCalledTimes(1);
+    expect(files.get).not.toHaveBeenCalled();
+  });
+  it("não oferece leitura quando o usuário dispensa os anexos", async () => {
+    const { service, model, messages } = setup(
+      streamingModel([...text("OK"), { type: "text-end", id: "t1" }, finish()]),
+    );
+    await readAll(
+      await service.reply(
+        "c1",
+        request({ skipFiles: true }),
+        new AbortController().signal,
+      ),
+    );
+    expect(messages.recentFiles).not.toHaveBeenCalled();
+    expect(JSON.stringify(model.doStreamCalls[0]?.tools)).not.toContain(
+      "readFile",
+    );
+  });
+  it("mantém o aviso na resposta mesmo se o modelo omitir o diagnóstico", async () => {
+    const { service, files, llmCalls } = setup(
+      streamingModel([...text("OK"), { type: "text-end", id: "t1" }, finish()]),
+    );
+    files.get.mockResolvedValue({
+      ...original,
+      bytes: Buffer.from("a,b\n1\n2\n3"),
+    });
+    await readAll(
+      await service.reply(
+        "c1",
+        request({ fileId: original.id }),
+        new AbortController().signal,
+      ),
+    );
+    expect((await recorded(llmCalls)).reply?.metadata).toMatchObject({
+      consulted: { warning: expect.stringContaining("Linha 4") },
+    });
+  });
+  it("edita Markdown em cópia e descarta a saída se houver cancelamento", async () => {
+    for (const cancel of [false, true]) {
+      const model = perCallModel((call) =>
+        call === 0
+          ? [
+              {
+                type: "tool-call",
+                toolCallId: "edit",
+                toolName: "editText",
+                input: JSON.stringify({ find: "antigo", text: "novo" }),
+              },
+              ...toolCall().slice(1),
+            ]
+          : [...text("Pronto"), { type: "text-end", id: "t1" }, finish()],
+      );
+      const { service, files, llmCalls } = setup(model);
+      const fileId = crypto.randomUUID();
+      const bytes = Buffer.from("# antigo");
+      files.get.mockResolvedValue({
+        id: fileId,
+        name: "nota.md",
+        size: bytes.length,
+        bytes,
+      });
+      const controller = new AbortController();
+      const chunks = await readAll(
+        await service.reply("c1", request({ fileId }), controller.signal),
+        (chunk) => {
+          if (cancel && chunk.type === "tool-output-available")
+            controller.abort();
+        },
+      );
+      expect(bytes.toString()).toBe("# antigo");
+      const saved = await recorded(llmCalls);
+      expect(saved.reply?.file?.bytes.toString()).toBe(
+        cancel ? undefined : "# novo",
+      );
+      if (cancel) expect(JSON.stringify(chunks)).not.toContain('"file":{"id"');
+    }
+  });
+
+  it("cria TXT sem anexo e não anuncia download se a gravação falhar", async () => {
+    const model = perCallModel((call) =>
+      call === 0
+        ? [
+            {
+              type: "tool-call",
+              toolCallId: "create",
+              toolName: "createFile",
+              input: JSON.stringify({ name: "nota.txt", content: "Olá" }),
+            },
+            ...toolCall().slice(1),
+          ]
+        : [...text("Pronto"), { type: "text-end", id: "t1" }, finish()],
+    );
+    const { service, llmCalls } = setup(model);
+    llmCalls.record.mockRejectedValueOnce(new Error("storage"));
+    const chunks = await readAll(
+      await service.reply("c1", request(), new AbortController().signal),
+    );
+    expect((await recorded(llmCalls)).reply?.file?.bytes.toString()).toBe(
+      "Olá",
+    );
+    expect(chunks.at(-1)).toMatchObject({ type: "error" });
+  });
+  it("processa o CSV sem busca web e confirma a saída depois da gravação", async () => {
+    const model = perCallModel((call) =>
+      call < 2
+        ? [
+            {
+              type: "tool-call",
+              toolCallId: `f${call}`,
+              toolName: call ? "transformCsv" : "readFile",
+              input: call ? '{"sum":"Valor"}' : '{"start":1,"count":1}',
+            },
+            ...toolCall().slice(1),
+          ]
+        : [...text("Pronto"), { type: "text-end", id: "t1" }, finish()],
+    );
+    const { service, files, llmCalls } = setup(
+      model,
+      new WebSearchService(searchBackend()),
+    );
+    const fileId = crypto.randomUUID();
+    files.get.mockResolvedValue({
+      id: fileId,
+      name: "dados.csv",
+      size: 20,
+      bytes: Buffer.from("Loja;Valor\nA;4,50\nB;6,20"),
+    });
+    const chunks = await readAll(
+      await service.reply(
+        "c1",
+        request({ fileId }),
+        new AbortController().signal,
+      ),
+    );
+    expect(JSON.stringify(model.doStreamCalls[0]?.tools)).not.toContain(
+      "webSearch",
+    );
+    expect(JSON.stringify(model.doStreamCalls[2]?.prompt)).toContain("10,70");
+    const saved = await recorded(llmCalls);
+    expect(saved.reply?.file?.bytes.toString()).toContain("10,70");
+    expect(chunks.at(-1)).toMatchObject({
+      type: "message-metadata",
+      messageMetadata: { file: { id: saved.reply?.file?.id } },
+    });
+  });
+
+  it("recusa trocar o anexo ao reenviar uma pergunta", async () => {
+    const { service, messages } = setup();
+    messages.findById.mockResolvedValue(
+      userRow({
+        metadata: { file: { id: crypto.randomUUID(), name: "a.md", size: 1 } },
+      }),
+    );
+    await expect(
+      service.reply("c1", request(), new AbortController().signal),
+    ).rejects.toThrow(ConflictException);
+  });
   beforeEach(() => {
     vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);

@@ -1,4 +1,9 @@
-import { MAX_MESSAGE_LENGTH } from "@central-agentes/contracts";
+import {
+  type ChatFile,
+  fileSchema,
+  MAX_FILE_BYTES,
+  MAX_MESSAGE_LENGTH,
+} from "@central-agentes/contracts";
 import type { ChatStatus } from "ai";
 import {
   ArrowUpIcon,
@@ -8,8 +13,9 @@ import {
   PlusIcon,
   SquareIcon,
   TelescopeIcon,
+  XIcon,
 } from "lucide-react";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,15 +34,22 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { chatFetch } from "@/lib/api-client";
 
 type ChatComposerProps = {
   status: ChatStatus;
-  onSend: (text: string) => void;
+  conversationId: string;
+  files: ChatFile[];
+  recent?: ChatFile;
+  onSend: (text: string, file?: ChatFile, skipFiles?: boolean) => void;
   onStop: () => void;
   onVoiceClick?: () => void;
 };
 
 export function ChatComposer({
+  conversationId,
+  files,
+  recent,
   status,
   onSend,
   onStop,
@@ -44,14 +57,56 @@ export function ChatComposer({
 }: ChatComposerProps) {
   const [text, setText] = useState("");
   const [recording, setRecording] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const [selected, setSelected] = useState<ChatFile>();
+  const [skipFiles, setSkipFiles] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [issue, setIssue] = useState("");
+  const path = `/api/conversations/${conversationId}/files`;
+  async function upload(file: File) {
+    setIssue("");
+    if (file.size > MAX_FILE_BYTES) {
+      setIssue("O limite é de 5 MiB por arquivo.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await chatFetch(path, { method: "POST", body });
+      setSelected(fileSchema.parse(await response.json()));
+    } catch (error) {
+      setIssue(
+        error instanceof Error ? error.message : "Falha ao enviar arquivo.",
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+  async function remove() {
+    if (!selected) return;
+    if (!files.some((f) => f.id === selected.id)) {
+      try {
+        await chatFetch(`${path}/${selected.id}`, { method: "DELETE" });
+      } catch {
+        setIssue(
+          "Não foi possível excluir o envio pendente. Ele expira em 24 h.",
+        );
+      }
+    }
+    setSelected(undefined);
+  }
 
   const busy = status === "submitted" || status === "streaming";
   const tooLong = text.length > MAX_MESSAGE_LENGTH;
-  const canSend = text.trim().length > 0 && !tooLong && !busy;
+  const canSend = text.trim().length > 0 && !tooLong && !busy && !uploading;
 
   function submit() {
     if (!canSend) return;
-    onSend(text);
+    onSend(text, selected, !selected && skipFiles);
+    setSkipFiles(false);
+    setSelected(undefined);
+    setIssue("");
     setText("");
   }
 
@@ -76,6 +131,61 @@ export function ChatComposer({
       className="px-4 pt-2 pb-4"
     >
       <div className="mx-auto max-w-3xl">
+        <input
+          ref={input}
+          type="file"
+          className="hidden"
+          accept=".xlsx,.csv,.md,.txt"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void upload(file);
+          }}
+        />
+        {uploading && (
+          <p role="status" className="mb-2 text-xs">
+            Enviando arquivo…
+          </p>
+        )}
+        {issue && (
+          <p role="alert" className="mb-2 text-xs text-destructive">
+            {issue}
+          </p>
+        )}
+        {!selected && files.length > 0 && (
+          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+            <PaperclipIcon className="size-3.5 shrink-0" />
+            <span className="truncate" title={recent?.name}>
+              {skipFiles
+                ? "Sem consultar arquivos nesta pergunta"
+                : `Disponível nesta conversa · ${recent?.name ?? "Arquivos gerados"}`}
+            </span>
+            <button
+              type="button"
+              className="ml-auto shrink-0 underline underline-offset-2"
+              onClick={() => setSkipFiles(!skipFiles)}
+            >
+              {skipFiles ? "Permitir consulta" : "Não usar agora"}
+            </button>
+          </div>
+        )}
+        {selected && (
+          <div className="mb-2 flex items-center gap-2 text-sm">
+            <PaperclipIcon className="size-4 shrink-0" />
+            <span className="truncate">{selected.name}</span>
+            <button
+              type="button"
+              onClick={remove}
+              aria-label="Remover anexo"
+              className="rounded p-1 hover:bg-muted"
+            >
+              <XIcon className="size-4" />
+            </button>
+            <span className="ml-auto text-xs text-muted-foreground">
+              Trechos vão ao provedor de IA. Busca web desativada neste envio.
+            </span>
+          </div>
+        )}
         <InputGroup>
           <InputGroupTextarea
             value={text}
@@ -98,11 +208,42 @@ export function ChatComposer({
                   <PlusIcon />
                 </InputGroupButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="top" className="w-48">
-                <DropdownMenuItem>
+              <DropdownMenuContent
+                align="start"
+                side="top"
+                className="w-64 max-h-72 overflow-y-auto"
+              >
+                <DropdownMenuItem
+                  disabled={uploading || busy || !!selected}
+                  onSelect={() => input.current?.click()}
+                >
                   <PaperclipIcon />
-                  Anexar arquivos
+                  Anexar arquivo
                 </DropdownMenuItem>
+                <p className="px-2 pb-1 text-xs text-muted-foreground">
+                  XLSX, CSV, TXT ou MD até 5 MiB. Use dados fictícios. Trechos
+                  serão enviados à IA.
+                </p>
+                {files.length > 0 && (
+                  <p className="px-2 py-1 text-xs font-medium">
+                    Reutilizar da conversa
+                  </p>
+                )}
+                {files.map((file) => (
+                  <DropdownMenuItem
+                    key={file.id}
+                    disabled={uploading || busy || !!selected}
+                    onSelect={() => {
+                      setSelected(file);
+                      setIssue("");
+                    }}
+                  >
+                    <span className="truncate">{file.name}</span>
+                    <span className="ml-auto shrink-0 text-xs">
+                      {Math.ceil(file.size / 1024)} KB
+                    </span>
+                  </DropdownMenuItem>
+                ))}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem>
                   <TelescopeIcon />

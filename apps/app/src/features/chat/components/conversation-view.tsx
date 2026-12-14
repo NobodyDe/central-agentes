@@ -30,7 +30,12 @@ export function ConversationView({
         // Erro antes do stream chega ao useChat como ApiError legível.
         fetch: chatFetch,
         prepareSendMessagesRequest: ({ messages, trigger }) => ({
-          body: { message: messages.at(-1), trigger },
+          body: {
+            message: messages.at(-1),
+            trigger,
+            fileId: messages.at(-1)?.metadata?.file?.id,
+            skipFiles: messages.at(-1)?.metadata?.skipFiles,
+          },
         }),
       }),
     [conversationId],
@@ -61,14 +66,34 @@ export function ConversationView({
         </header>
         <TestEnvironmentBanner />
         <MessageList
+          conversationId={conversationId}
           messages={messages}
           isStreaming={streaming}
           error={error}
           onRetry={() => regenerate()}
         />
         <ChatComposer
+          conversationId={conversationId}
+          files={[
+            ...new Map(
+              messages.flatMap((m) =>
+                m.metadata?.file
+                  ? [[m.metadata.file.id, m.metadata.file] as const]
+                  : [],
+              ),
+            ).values(),
+          ]}
           status={status}
-          onSend={(text) => sendMessage({ text })}
+          recent={
+            messages.findLast((m) => m.role === "user" && m.metadata?.file)
+              ?.metadata?.file
+          }
+          onSend={(text, file, skipFiles) =>
+            sendMessage({
+              text,
+              metadata: file ? { file } : skipFiles ? { skipFiles } : undefined,
+            })
+          }
           onStop={stop}
         />
       </section>

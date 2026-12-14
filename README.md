@@ -1,6 +1,6 @@
 # Central de Agentes
 
-Hub interno de agentes. Na etapa 1, cada agente fica ligado a um modelo de LLM grátis e conversa por chat de texto. É um ambiente de testes: use só dados de teste, nunca dados reais da empresa.
+Hub interno de agentes com chat, busca na web e arquivos. É um ambiente de testes. Use só dados fictícios, nunca dados reais da empresa.
 
 ## Pré-requisitos
 
@@ -39,6 +39,22 @@ Hub interno de agentes. Na etapa 1, cada agente fica ligado a um modelo de LLM g
    ```sh
    pnpm dev
    ```
+
+## Arquivos no chat
+
+No chat, use **+ → Anexar arquivo** para enviar XLSX ou texto UTF-8 (TXT, Markdown ou CSV) de até 5 MiB. Faça perguntas seguintes na mesma conversa sem reenviar o arquivo. O agente recebe referências de até seis arquivos e consulta um por pergunta. Use **Reutilizar da conversa** para escolher a fonte ou **Não usar agora** para pular a consulta naquele envio. O histórico das respostas anteriores continua disponível.
+
+### Excel
+
+- Para consultar, indique a aba e, se necessário, o intervalo com o cabeçalho. Por exemplo, “Na aba Vendas, some o faturamento por departamento em B4:H64”. A conversa pode retomar a aba consultada.
+- Para criar, peça “Crie uma planilha Excel de despesas com data, categoria e valor em reais”. Para converter um CSV, peça “Gere um XLSX com a base e o ranking em abas separadas”.
+- Para editar, indique aba, endereço e valor, como “Troque Vendas!D5 para 180”. A resposta traz uma cópia. Selecione essa cópia para continuar editando. A API reabre o arquivo antes de publicar o download.
+- Limites por pasta de trabalho de 10 abas, 50 mil células e 5 MiB. O processamento aceita até dois trabalhos simultâneos com 10 segundos por trabalho. O ZIP pode ter até 1.000 entradas, 20 MiB por entrada e 50 MiB no total após descompactação.
+- A consulta usa uma região de uma aba por vez. Abas ocultas ficam fora da consulta. Fórmulas não são recalculadas e seus resultados salvos podem estar desatualizados. A edição fica restrita a pastas simples, sem fórmulas, proteção, mesclagens ou recursos avançados. Não envie XLS, XLSM ou arquivos com senha.
+
+O envio aceita inconsistências no CSV. O diagnóstico indica as linhas afetadas. Registros desalinhados ficam fora dos cálculos e impedem a exportação da tabela. Campos vazios permanecem vazios. O agente pode comparar somas por grupo, por exemplo o faturamento e a meta de cada mês, sem gerar um download. Para baixar uma cópia, peça a exportação explicitamente.
+
+O CSV deve ter cabeçalhos únicos, vírgula ou ponto e vírgula e até 50 mil células. Para somar, use valores com até duas casas decimais e sem separador de milhar. A API processa a tabela completa e o modelo recebe uma amostra. Arquivos de texto aceitam até 100 mil linhas. A cota é de 50 MiB por conversa. Use apenas dados fictícios. Trechos vão ao provedor do modelo e a busca web fica desativada no envio com anexo.
 
 ## Endereços
 

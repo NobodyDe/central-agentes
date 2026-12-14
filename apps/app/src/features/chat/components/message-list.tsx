@@ -19,6 +19,7 @@ import type { ChatUIMessage } from "../types";
 import { MessageItem } from "./message-item";
 
 type MessageListProps = {
+  conversationId: string;
   messages: ChatUIMessage[];
   isStreaming: boolean;
   error?: Error;
@@ -26,6 +27,7 @@ type MessageListProps = {
 };
 
 export function MessageList({
+  conversationId,
   messages,
   isStreaming,
   error,
@@ -69,6 +71,7 @@ export function MessageList({
                 scrollAnchor={message.role === "user"}
               >
                 <MessageItem
+                  conversationId={conversationId}
                   message={message}
                   isStreaming={isStreaming && message.id === last?.id}
                 />
