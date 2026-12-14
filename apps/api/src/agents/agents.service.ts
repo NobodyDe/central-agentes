@@ -8,22 +8,25 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import type { Agent as DbAgent } from "@prisma/client";
 import { LlmService } from "../llm/llm.service.js";
 import { CurrentUserService } from "../users/current-user.service.js";
-import { AgentsRepository } from "./agents.repository.js";
+import { AgentsRepository, type AgentWithUsage } from "./agents.repository.js";
 
-const toAgent = (row: DbAgent): Agent => ({
+const toAgent = (row: AgentWithUsage): Agent => ({
   id: row.id,
   name: row.name,
   description: row.description,
+  instructions: row.instructions,
+  avatarUrl: row.avatarUrl,
+  department: row.department,
   modelId: row.modelId,
+  usageCount: row._count.llmCalls,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
 
-const emptyToNull = (value: string | undefined): string | null =>
-  value === undefined || value === "" ? null : value;
+const emptyToNull = (value: string | null | undefined): string | null =>
+  value === undefined || value === null || value === "" ? null : value;
 
 @Injectable()
 export class AgentsService {
@@ -47,6 +50,9 @@ export class AgentsService {
     const row = await this.repository.create({
       name: input.name,
       description: emptyToNull(input.description),
+      instructions: emptyToNull(input.instructions?.trim()),
+      avatarUrl: emptyToNull(input.avatarUrl),
+      department: input.department ?? null,
       modelId: input.modelId,
       ownerId: this.currentUser.userId(),
     });
@@ -63,12 +69,21 @@ export class AgentsService {
       ...(input.description !== undefined && {
         description: emptyToNull(input.description),
       }),
+      ...(input.instructions !== undefined && {
+        instructions: emptyToNull(input.instructions?.trim()),
+      }),
+      ...(input.avatarUrl !== undefined && {
+        avatarUrl: emptyToNull(input.avatarUrl),
+      }),
+      ...(input.department !== undefined && {
+        department: input.department,
+      }),
       ...(input.modelId !== undefined && { modelId: input.modelId }),
     });
     return toAgent(row);
   }
 
-  private async findOwned(id: string): Promise<DbAgent> {
+  private async findOwned(id: string): Promise<AgentWithUsage> {
     const row = await this.repository.findById(id);
     if (row === null || row.ownerId !== this.currentUser.userId()) {
       throw new NotFoundException("Agente não encontrado.");

@@ -193,7 +193,11 @@ const setup = (
       title: null,
       createdAt: date,
       updatedAt: date,
-      agent: { id: "a1", modelId: "groq:openai/gpt-oss-120b" },
+      agent: {
+        id: "a1",
+        modelId: "groq:openai/gpt-oss-120b",
+        instructions: null,
+      },
     }),
     setTitleIfEmpty: vi.fn().mockResolvedValue(undefined),
   };
@@ -287,6 +291,32 @@ describe("ChatService.reply", () => {
     expect(textOf(input.reply?.parts)).toBe("Olá");
     const start = chunks.find((chunk) => chunk.type === "start");
     expect(start?.type === "start" && start.messageId).toBe(input.reply?.id);
+  });
+
+  it("envia as instruções do agente ao modelo", async () => {
+    const { conversations, model, service } = setup(
+      streamingModel([
+        ...text("Olá"),
+        { type: "text-end", id: "t1" },
+        finish(),
+      ]),
+    );
+    const found = await conversations.findForUser();
+    conversations.findForUser.mockResolvedValue({
+      ...found,
+      agent: { ...found.agent, instructions: "Seja breve." },
+    });
+
+    await readAll(
+      await service.reply("c1", request(), new AbortController().signal),
+    );
+
+    const system = model.doStreamCalls[0]?.prompt.find(
+      (message) => message.role === "system",
+    );
+    expect(system?.content).toContain(
+      "<agent_instructions>\nSeja breve.\n</agent_instructions>",
+    );
   });
 
   it("falha antes do texto: erro em português, só a chamada é gravada", async () => {
