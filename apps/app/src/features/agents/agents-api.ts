@@ -9,10 +9,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiGet, apiSend } from "@/lib/api-client";
 
+export const agentKeys = {
+  all: ["agents"] as const,
+  models: ["models"] as const,
+};
+
 export function useModels() {
   return useQuery({
-    queryKey: ["models"],
+    queryKey: agentKeys.models,
     queryFn: () => apiGet("/models", z.array(modelOptionSchema)),
+    // Catálogo quase não muda: 10 min sem refetch.
+    staleTime: 10 * 60_000,
   });
 }
 
@@ -28,7 +35,7 @@ export function modelLabelFor(
 
 export function useAgents() {
   return useQuery({
-    queryKey: ["agents"],
+    queryKey: agentKeys.all,
     queryFn: () => apiGet("/agents", z.array(agentSchema)),
   });
 }
@@ -38,7 +45,7 @@ export function useCreateAgent() {
   return useMutation({
     mutationFn: (input: CreateAgentInput) =>
       apiSend("POST", "/agents", input, agentSchema),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["agents"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: agentKeys.all }),
   });
 }
 
@@ -47,6 +54,6 @@ export function useUpdateAgent() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateAgentInput }) =>
       apiSend("PATCH", `/agents/${id}`, input, agentSchema),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["agents"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: agentKeys.all }),
   });
 }

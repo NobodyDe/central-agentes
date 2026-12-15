@@ -4,7 +4,7 @@ Monorepo Turborepo, packege.json compartilhado, contratos compartilhados: interf
 
 Frontend:
 
-React, typescript,
+React, vite e typescript,
 Estilos: shadcn setup, tailwind
 Schemas: Zod
 Formularios: React Hook Form
