@@ -40,6 +40,10 @@ Hub interno de agentes com chat, busca na web e arquivos. É um ambiente de test
    pnpm dev
    ```
 
+## Modelo do agente
+
+No cabeçalho do chat, selecione o modelo para trocá-lo. A mudança vale para as próximas respostas em todas as conversas do agente. O histórico é mantido e pode ser enviado ao novo provedor. Os modelos gratuitos Nemotron 3.5 Lightning e Super VL usam a mesma `OPENROUTER_API_KEY`.
+
 ## Arquivos no chat
 
 No chat, use **+ → Anexar arquivo** para enviar PDF, XLSX ou texto UTF-8 (TXT, Markdown ou CSV) de até 5 MiB. Faça perguntas seguintes na mesma conversa sem reenviar o arquivo. O agente recebe referências de até seis arquivos e consulta um por pergunta. Use **Reutilizar da conversa** para escolher a fonte ou **Não usar agora** para pular a consulta naquele envio. O histórico das respostas anteriores continua disponível.
