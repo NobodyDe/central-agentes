@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="24 23 206 206" role="img" aria-labelledby="title desc">
+  <title id="title">Ícone vetorial do robô azul e branco</title>
+  <desc id="desc">Cabeça de robô branca inclinada, com visor escuro, dois olhos claros em cápsula, antenas e detalhes azuis.</desc>
+  <defs>
+    <linearGradient id="shell" x1=".22" y1=".08" x2=".78" y2=".92">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".68" stop-color="#fafaf9"/>
+      <stop offset="1" stop-color="#e7e8e8"/>
+    </linearGradient>
+    <linearGradient id="visor" x1=".15" y1=".08" x2=".87" y2=".94">
+      <stop offset="0" stop-color="#303137"/>
+      <stop offset="1" stop-color="#26282e"/>
+    </linearGradient>
+    <linearGradient id="blue" x1=".1" y1=".05" x2=".9" y2=".95">
+      <stop offset="0" stop-color="#89d1f0"/>
+      <stop offset="1" stop-color="#5db6e5"/>
+    </linearGradient>
+    <linearGradient id="blueSide" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a4dcf3"/>
+      <stop offset="1" stop-color="#65b9e8"/>
+    </linearGradient>
+    <linearGradient id="eye" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#f7f8f8"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(25 37)">
+    <!-- As antenas e a faixa lateral ficam atrás do casco. -->
+    <path d="M147 11 Q145 6 149 7 Q152 7 154 12 L176 55 L168 56 Z" fill="url(#blueSide)"/>
+    <path d="M4 42 Q2 35 6 35 Q10 34 13 42 L32 84 L11 85 Z" fill="url(#blue)"/>
+    <path d="M12 81 Q29 79 42 92 L61 132 Q66 149 57 160 Q46 165 32 151 Q18 136 16 111 Z" fill="#292b31"/>
+    <path d="M177 54 Q194 65 199 86 Q202 98 196 107 Q193 79 180 62 Z" fill="url(#blue)"/>
+
+    <!-- Casco arredondado, levemente inclinado como na referência. -->
+    <path d="M33 77 C46 48 82 28 113 27 C146 24 169 39 184 66 C200 94 195 124 177 145 C161 164 118 173 82 169 C45 166 23 148 19 119 C15 100 22 85 33 77 Z" fill="url(#shell)"/>
+
+    <!-- Painel facial escuro e sua abertura clara à esquerda. -->
+    <path d="M34 77 C44 47 76 28 110 26 C145 22 174 40 184 70 C190 89 189 111 180 123 C172 137 144 145 117 149 C105 151 99 143 94 130 L70 80 C62 64 50 61 41 69 Z" fill="url(#visor)"/>
+    <path d="M34 77 Q45 62 54 64 C67 65 72 80 81 101 L97 136 C90 124 78 114 67 107 C55 99 42 96 30 94 Q28 85 34 77 Z" fill="url(#shell)"/>
+
+    <!-- Olhos brancos em cápsulas, iguais em tamanho e inclinação. -->
+    <rect x="109" y="82" width="12" height="38" rx="6" fill="url(#eye)" transform="rotate(-22 115 101)"/>
+    <rect x="153" y="63" width="12" height="38" rx="6" fill="url(#eye)" transform="rotate(-22 159 82)"/>
+
+    <!-- Disco lateral e pequeno detalhe azul na base. -->
+    <path d="M20 100 C32 98 48 110 55 127 C62 144 57 159 45 161 C31 162 19 150 17 133 C15 119 16 106 20 100 Z" fill="url(#blue)"/>
+    <path d="M71 168 Q78 159 80 151 Q82 145 88 145 Q94 145 96 151 Q98 159 93 170 Q82 171 71 168 Z" fill="url(#blueSide)"/>
+  </g>
+</svg>
