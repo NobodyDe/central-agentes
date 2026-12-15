@@ -9,11 +9,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useNavigate } from "react-router";
 import { z } from "zod";
-import { apiGet, apiSend, isClientError } from "@/lib/api-client";
+import { apiGet, apiSend } from "@/lib/api-client";
+
+export const conversationKeys = {
+  all: ["conversations"] as const,
+  messages: (id: string) => ["conversations", id, "messages"] as const,
+};
 
 export function useConversations() {
   return useQuery({
-    queryKey: ["conversations"],
+    queryKey: conversationKeys.all,
     queryFn: () => apiGet("/conversations", z.array(conversationSummarySchema)),
   });
 }
@@ -24,7 +29,7 @@ export function useCreateConversation() {
     mutationFn: (input: CreateConversationInput) =>
       apiSend("POST", "/conversations", input, conversationSummarySchema),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+      queryClient.invalidateQueries({ queryKey: conversationKeys.all }),
   });
 }
 
@@ -43,7 +48,7 @@ export function useStartChat() {
       // A lista em cache pode estar velha (ex.: vindo do Menu Principal):
       // sem isso, /chat/:id mostraria "Conversa não encontrada." por um instante.
       queryClient.setQueryData<ConversationSummary[]>(
-        ["conversations"],
+        conversationKeys.all,
         (current) =>
           current === undefined || current.some((c) => c.id === created.id)
             ? current
@@ -60,13 +65,12 @@ export function useStartChat() {
 
 export function useConversationMessages(id: string) {
   return useQuery({
-    queryKey: ["conversations", id, "messages"],
+    queryKey: conversationKeys.messages(id),
     queryFn: () =>
       apiGet(`/conversations/${id}/messages`, z.array(chatMessageSchema)),
     // O histórico só alimenta o useChat na montagem: não guardar cópia velha.
+    // Conversa inexistente (404) não repete: retry padrão em lib/query-client.
     gcTime: 0,
-    // Conversa inexistente (404) mostra o aviso na hora, sem novas tentativas.
-    retry: (failureCount, error) => !isClientError(error) && failureCount < 3,
   });
 }
 
