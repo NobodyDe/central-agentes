@@ -38,6 +38,7 @@ import { chatFetch } from "@/lib/api-client";
 
 type ChatComposerProps = {
   status: ChatStatus;
+  savingModel: boolean;
   conversationId: string;
   files: ChatFile[];
   recent?: ChatFile;
@@ -51,6 +52,7 @@ export function ChatComposer({
   files,
   recent,
   status,
+  savingModel,
   onSend,
   onStop,
   onVoiceClick,
@@ -99,7 +101,8 @@ export function ChatComposer({
 
   const busy = status === "submitted" || status === "streaming";
   const tooLong = text.length > MAX_MESSAGE_LENGTH;
-  const canSend = text.trim().length > 0 && !tooLong && !busy && !uploading;
+  const canSend =
+    text.trim().length > 0 && !tooLong && !busy && !uploading && !savingModel;
 
   function submit() {
     if (!canSend) return;

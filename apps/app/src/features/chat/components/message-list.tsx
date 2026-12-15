@@ -23,7 +23,7 @@ type MessageListProps = {
   messages: ChatUIMessage[];
   isStreaming: boolean;
   error?: Error;
-  onRetry: () => void;
+  onRetry?: () => void;
 };
 
 export function MessageList({
@@ -100,6 +100,7 @@ export function MessageList({
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={!onRetry}
                       onClick={onRetry}
                     >
                       Tentar de novo

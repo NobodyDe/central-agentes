@@ -1,31 +1,31 @@
 import { useChat } from "@ai-sdk/react";
+import type { Agent } from "@central-agentes/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
 import { useMemo } from "react";
 import { MessageScrollerProvider } from "@/components/ui/message-scroller";
+import { useUpdateAgent } from "@/features/agents/agents-api";
 import { chatFetch } from "@/lib/api-client";
 import type { ChatUIMessage } from "../types";
 import { ChatComposer } from "./chat-composer";
 import { ChatHeader } from "./chat-header";
 import { MessageList } from "./message-list";
+import { ModelSelector } from "./model-selector";
 import { TestEnvironmentBanner } from "./test-environment-banner";
 
 type ConversationViewProps = {
   conversationId: string;
   initialMessages: ChatUIMessage[];
-  agentName: string;
-  agentAvatarUrl: string | null;
-  modelLabel: string;
+  agent: Agent;
 };
 
 export function ConversationView({
   conversationId,
   initialMessages,
-  agentName,
-  agentAvatarUrl,
-  modelLabel,
+  agent,
 }: ConversationViewProps) {
   const queryClient = useQueryClient();
+  const updateAgent = useUpdateAgent();
   const transport = useMemo(
     () =>
       new DefaultChatTransport<ChatUIMessage>({
@@ -63,18 +63,28 @@ export function ConversationView({
   return (
     <MessageScrollerProvider autoScroll>
       <section className="flex min-w-0 flex-1 flex-col">
-        <ChatHeader
-          agentName={agentName}
-          agentAvatarUrl={agentAvatarUrl}
-          modelLabel={modelLabel}
-        />
+        <ChatHeader agent={agent}>
+          <ModelSelector
+            modelId={agent.modelId}
+            streaming={streaming}
+            saving={updateAgent.isPending}
+            onChange={(modelId) =>
+              updateAgent.mutate({ id: agent.id, input: { modelId } })
+            }
+          />
+        </ChatHeader>
+        {updateAgent.error && (
+          <p role="alert" className="px-4 py-2 text-sm text-destructive">
+            Não foi possível trocar o modelo. {updateAgent.error.message}
+          </p>
+        )}
         <TestEnvironmentBanner />
         <MessageList
           conversationId={conversationId}
           messages={messages}
           isStreaming={streaming}
           error={error}
-          onRetry={() => regenerate()}
+          onRetry={updateAgent.isPending ? undefined : () => regenerate()}
         />
         <ChatComposer
           conversationId={conversationId}
@@ -88,6 +98,7 @@ export function ConversationView({
             ).values(),
           ]}
           status={status}
+          savingModel={updateAgent.isPending}
           recent={
             messages.findLast((m) => m.role === "user" && m.metadata?.file)
               ?.metadata?.file

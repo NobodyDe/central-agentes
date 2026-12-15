@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { modelLabelFor, useAgents, useModels } from "../agents/agents-api";
+import { useAgents } from "../agents/agents-api";
 import { AgentFormSheet } from "../agents/components/agent-form-sheet";
 import {
   useConversationMessages,
@@ -75,12 +75,11 @@ function ConversationPane({ conversationId }: { conversationId: string }) {
   const conversations = useConversations();
   const messages = useConversationMessages(conversationId);
   const agents = useAgents();
-  const models = useModels();
 
   if (messages.isError) {
     return <Notice>{messages.error.message}</Notice>;
   }
-  if (messages.isPending || conversations.isPending) {
+  if (messages.isPending || conversations.isPending || agents.isPending) {
     return <Notice>Carregando conversa...</Notice>;
   }
 
@@ -88,17 +87,13 @@ function ConversationPane({ conversationId }: { conversationId: string }) {
   if (!summary) return <Notice>Conversa não encontrada.</Notice>;
 
   const agent = agents.data?.find((a) => a.id === summary.agentId);
-  const modelLabel = agent?.modelId
-    ? modelLabelFor(models.data, agent.modelId)
-    : "";
+  if (!agent) return <Notice>Não foi possível carregar o agente.</Notice>;
 
   return (
     <ConversationView
       conversationId={conversationId}
       initialMessages={messages.data as ChatUIMessage[]}
-      agentName={summary.agentName}
-      agentAvatarUrl={agent?.avatarUrl ?? null}
-      modelLabel={modelLabel}
+      agent={agent}
     />
   );
 }

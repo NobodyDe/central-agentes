@@ -28,12 +28,14 @@ describe("LlmService", () => {
     );
   });
 
-  it("getModel devolve o modelo do provedor configurado", () => {
-    const service = new LlmService({ groq: "k" });
-    const model = service.getModel("groq:openai/gpt-oss-120b");
-    expect(typeof model === "string" ? model : model.modelId).toBe(
-      "openai/gpt-oss-120b",
-    );
+  it.each([
+    ["groq", "openai/gpt-oss-120b"],
+    ["openrouter", "nvidia/nemotron-3.5-lightning:free"],
+    ["openrouter", "nvidia/nemotron-3.5-super-vl:free"],
+  ])("resolve %s:%s sem alterar o id do modelo", (provider, id) => {
+    const service = new LlmService({ [provider]: "k" });
+    const model = service.getModel(`${provider}:${id}`);
+    expect(typeof model === "string" ? model : model.modelId).toBe(id);
   });
 
   it("isAvailable reflete catálogo e chave", () => {
