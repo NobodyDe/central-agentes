@@ -1,9 +1,10 @@
+import { existsSync } from "node:fs";
 import { StandardSchemaValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 
 async function bootstrap() {
-  process.loadEnvFile();
+  if (existsSync(".env")) process.loadEnvFile();
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix("api");
   app.useGlobalPipes(new StandardSchemaValidationPipe());

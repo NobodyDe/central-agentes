@@ -1,0 +1,72 @@
+# Produção da Central de Agentes. Na VM ficam só este arquivo e o .env, numa pasta.
+# O docker-compose.yml da raiz continua sendo só o Postgres do dev.
+# Nome próprio: o compose da raiz tem outro projeto, e dividir o nome misturaria os containers.
+name: central-agentes-prod
+
+# Sem limite, o log de um container cresce até lotar o disco da VM.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # Roda uma vez a cada "up": aplica as migrations que faltam e termina. A api só sobe se ele der certo.
+  migrate:
+    image: ghcr.io/nobodyde/central-agentes-api:${TAG:-latest}
+    # Trava de segurança: sem schema=central_agentes na URL, as tabelas iriam para o "public" do banco compartilhado.
+    command:
+      [
+        "sh",
+        "-c",
+        'case "$$DATABASE_URL" in *schema=central_agentes*) exec node_modules/.bin/prisma migrate deploy;; *) echo ''DATABASE_URL sem schema=central_agentes'' >&2; exit 1;; esac',
+      ]
+    env_file: .env
+    logging: *logging
+
+  api:
+    image: ghcr.io/nobodyde/central-agentes-api:${TAG:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0 # a api escuta só em 127.0.0.1 por padrão; no container o nginx precisa alcançá-la
+      PORT: "3000" # porta interna da rede do Docker; ninguém de fora a enxerga
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped # volta se cair e quando a VM reinicia
+    mem_limit: 768m
+    healthcheck:
+      # A imagem slim não tem curl; o fetch do próprio Node resolve.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    logging: *logging
+
+  app:
+    image: ghcr.io/nobodyde/central-agentes-app:${TAG:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: app
+    ports:
+      # 127.0.0.1 = só o nginx do host alcança. Com "2021:80", o Docker abriria a porta para a
+      # internet passando por cima do firewall (ufw).
+      - "127.0.0.1:2021:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+    mem_limit: 64m
+    logging: *logging

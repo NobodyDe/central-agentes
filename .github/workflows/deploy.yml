@@ -1,0 +1,73 @@
+name: CI/CD
+
+# Todo push na main (inclusive o merge de um PR) passa pelo portão. O deploy só roda com DEPLOY_ENABLED=true.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um deploy por vez, e nunca interrompido no meio: o próximo espera na fila.
+concurrency:
+  group: producao
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # Sem "version": a action lê o "packageManager" do package.json (pnpm@11.25.0).
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24 # a mesma do Dockerfile e do .node-version
+          cache: pnpm
+
+      # O "postinstall" da api roda "prisma generate": o client do Prisma já existe depois do install.
+      - run: pnpm install --frozen-lockfile
+
+      # O "pnpm build" segue a ordem das dependências: contracts antes de api e app.
+      - run: pnpm build
+
+      - run: pnpm lint
+
+      - run: pnpm test
+
+  deploy:
+    needs: ci # só roda se o ci passou
+    # Variável do repositório. Desligada, o merge roda só o CI. Ligue depois do primeiro deploy manual.
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    # Os secrets da VM são do ambiente "production" (só a main os alcança), e não do repositório.
+    environment: production
+    permissions:
+      contents: read
+      packages: write # push das imagens no GHCR com o GITHUB_TOKEN
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Login no GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pelo env, e não ${{ }} direto no script: o valor nunca vira texto de comando.
+      - name: Chave SSH da VM
+        env:
+          SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        shell: pwsh
+        run: ./deploy/deploy.ps1 -Server root@74.249.177.107
