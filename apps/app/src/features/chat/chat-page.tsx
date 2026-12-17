@@ -45,6 +45,7 @@ export function ChatPage() {
       <ChatSidebar
         chats={chats}
         projects={NO_PROJECTS}
+        isLoading={conversations.isPending || agents.isPending}
         selectedChatId={conversationId ?? null}
         onSelectChat={(id) => navigate(`/chat/${id}`)}
         onNewChat={() => setNewChatOpen(true)}
