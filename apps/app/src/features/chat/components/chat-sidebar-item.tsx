@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/features/agents/components/agent-avatar";
 import { cn } from "@/lib/utils";
 import type { ChatAgentItem } from "../types";
@@ -50,5 +51,29 @@ export function ChatSidebarItem({
         </p>
       </div>
     </button>
+  );
+}
+
+interface ChatSidebarItemSkeletonProps {
+  nameWidth?: string;
+  messageWidth?: string;
+}
+
+export function ChatSidebarItemSkeleton({
+  nameWidth = "w-2/3",
+  messageWidth = "w-5/6",
+}: ChatSidebarItemSkeletonProps) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2"
+    >
+      <Skeleton className="size-11 shrink-0 rounded-full" />
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton className={cn("h-3.5", nameWidth)} />
+        <Skeleton className={cn("h-3", messageWidth)} />
+      </div>
+    </div>
   );
 }

@@ -4,12 +4,26 @@ import { cn } from "@/lib/utils";
 import type { ChatAgentItem, ChatFilterTab, ChatProject } from "../types";
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatSidebarHeader } from "./chat-sidebar-header";
-import { ChatSidebarItem } from "./chat-sidebar-item";
+import { ChatSidebarItem, ChatSidebarItemSkeleton } from "./chat-sidebar-item";
 import { ChatSidebarTabs } from "./chat-sidebar-tabs";
+
+const SKELETON_PATTERN = [
+  { nameWidth: "w-3/5", messageWidth: "w-11/12" },
+  { nameWidth: "w-1/2", messageWidth: "w-4/5" },
+  { nameWidth: "w-2/3", messageWidth: "w-5/6" },
+  { nameWidth: "w-2/5", messageWidth: "w-3/4" },
+  { nameWidth: "w-7/12", messageWidth: "w-11/12" },
+] as const;
+
+const SKELETON_ITEMS = Array.from({ length: 32 }, (_, index) => ({
+  id: `chat-skeleton-${index}`,
+  ...SKELETON_PATTERN[index % SKELETON_PATTERN.length],
+}));
 
 interface ChatSidebarProps {
   chats: ChatAgentItem[];
   projects: ChatProject[];
+  isLoading?: boolean;
   selectedChatId?: string | null;
   onSelectChat?: (chatId: string) => void;
   onNewChat?: () => void;
@@ -19,6 +33,7 @@ interface ChatSidebarProps {
 export function ChatSidebar({
   chats,
   projects,
+  isLoading = false,
   selectedChatId,
   onSelectChat,
   onNewChat,
@@ -85,13 +100,31 @@ export function ChatSidebar({
         <div
           ref={scrollContainerRef}
           onScroll={updateScrollFade}
-          className="no-scrollbar flex h-full flex-col overflow-y-auto overscroll-contain scroll-smooth px-2 py-3 pb-6"
+          className={cn(
+            "no-scrollbar flex h-full flex-col overscroll-contain scroll-smooth px-2 py-3",
+            isLoading ? "overflow-hidden pb-0" : "overflow-y-auto pb-6",
+          )}
         >
           <p className="px-2 pb-2 text-xs font-medium text-muted-foreground">
             Chats
           </p>
 
-          {!hasAnyContent ? (
+          {isLoading ? (
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Carregando chats"
+              className="flex flex-col gap-1"
+            >
+              {SKELETON_ITEMS.map((item) => (
+                <ChatSidebarItemSkeleton
+                  key={item.id}
+                  nameWidth={item.nameWidth}
+                  messageWidth={item.messageWidth}
+                />
+              ))}
+            </div>
+          ) : !hasAnyContent ? (
             <ChatEmptyState
               message={
                 normalizedSearch
