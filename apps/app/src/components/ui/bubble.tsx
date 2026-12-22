@@ -24,9 +24,9 @@ const bubbleVariants = cva(
           "*:data-[slot=bubble-content]:bg-secondary *:data-[slot=bubble-content]:text-secondary-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
         muted:
           "*:data-[slot=bubble-content]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)]",
-        user: "*:data-[slot=bubble-content]:border-white/5 *:data-[slot=bubble-content]:bg-[#3B3B3B] *:data-[slot=bubble-content]:text-foreground",
+        user: "*:data-[slot=bubble-content]:border-black/5 dark:*:data-[slot=bubble-content]:border-white/5 *:data-[slot=bubble-content]:bg-chat-user *:data-[slot=bubble-content]:text-chat-user-foreground",
         agent:
-          "*:data-[slot=bubble-content]:border-white/6 *:data-[slot=bubble-content]:bg-[#212121] *:data-[slot=bubble-content]:text-foreground",
+          "*:data-[slot=bubble-content]:border-black/6 dark:*:data-[slot=bubble-content]:border-white/6 *:data-[slot=bubble-content]:bg-chat-agent *:data-[slot=bubble-content]:text-chat-agent-foreground",
         tinted:
           "*:data-[slot=bubble-content]:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] *:data-[slot=bubble-content]:text-foreground dark:*:data-[slot=bubble-content]:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[oklch(from_var(--primary)_0.88_calc(c*0.5)_h)] dark:[&>[data-slot=bubble-content]:is(button,a):hover]:bg-[oklch(from_var(--primary)_0.35_calc(c*0.5)_h)]",
         outline:

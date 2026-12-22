@@ -25,7 +25,7 @@ export function ChatHeader({
         <button
           type="button"
           aria-label={`Agente ${agent.name}`}
-          className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-[#1e1e1e] py-1 pr-3 pl-1.5 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-[#262626]"
+          className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-secondary/70 py-1 pr-3 pl-1.5 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent dark:border-white/10 dark:bg-[#1e1e1e] dark:hover:bg-[#262626]"
         >
           <AgentAvatar
             name={agent.name}
@@ -64,7 +64,7 @@ export function ChatHeader({
           type="button"
           aria-label="Nova sessão"
           title="Nova sessão"
-          className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-[#262626] hover:text-foreground"
+          className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:hover:bg-[#262626]"
         >
           <SquarePenIcon className="size-4" />
         </button>

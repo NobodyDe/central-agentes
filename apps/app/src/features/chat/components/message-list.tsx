@@ -80,7 +80,7 @@ export function MessageList({
 
             {isStreaming && !lastHasText && (
               <MessageScrollerItem messageId="__thinking__">
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-white/6 bg-[#212121] px-4 py-2.5 text-sm text-muted-foreground">
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-black/6 bg-chat-agent px-4 py-2.5 text-sm text-muted-foreground dark:border-white/6">
                   <LoaderCircleIcon className="size-4 animate-spin" />
                   <span>Pensando…</span>
                 </div>

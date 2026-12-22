@@ -184,7 +184,7 @@ export function ChatSidebar({
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0E0E0E] via-[#0E0E0E]/80 to-transparent transition-opacity duration-200",
+            "pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background via-background/80 to-transparent transition-opacity duration-200",
             hasMoreBelow ? "opacity-100" : "opacity-0",
           )}
         />
