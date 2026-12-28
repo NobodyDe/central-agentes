@@ -80,7 +80,7 @@ describe("AgentsService", () => {
     const created = await service.create({
       name: "Bot Vendas",
       avatarUrl: "/assets/agents/raposa.png",
-      department: "vendas",
+      department: "comercial",
       modelId: "groq:m",
     });
     expect(repo.create).toHaveBeenCalledWith({
@@ -89,11 +89,11 @@ describe("AgentsService", () => {
       description: null,
       instructions: null,
       avatarUrl: "/assets/agents/raposa.png",
-      department: "vendas",
+      department: "comercial",
       modelId: "groq:m",
     });
     expect(created.avatarUrl).toBe("/assets/agents/raposa.png");
-    expect(created.department).toBe("vendas");
+    expect(created.department).toBe("comercial");
   });
 
   it("get dá 404 para agente de outro dono", async () => {
@@ -120,7 +120,7 @@ describe("AgentsService", () => {
     repo.listByOwner.mockResolvedValue([
       row({
         avatarUrl: "/assets/agents/1.png",
-        department: "desenvolvedor",
+        department: "projetos",
         _count: { llmCalls: 42 },
       }),
     ]);

@@ -44,19 +44,13 @@ export const AGENT_AVATARS: readonly AgentAvatarOption[] = [
 ] as const;
 
 const DEPARTMENT_GRADIENTS: Record<AgentDepartment, string> = {
-  financeiro:
+  corporativo:
     "from-emerald-500/25 via-emerald-950/20 to-card dark:from-emerald-500/25 dark:via-emerald-950/50 dark:to-zinc-950",
-  engenheiro:
-    "from-orange-500/25 via-amber-950/20 to-card dark:from-orange-500/25 dark:via-amber-950/50 dark:to-zinc-950",
-  recursos_humanos:
-    "from-pink-500/25 via-rose-950/20 to-card dark:from-pink-500/25 dark:via-rose-950/50 dark:to-zinc-950",
-  diretoria:
-    "from-amber-500/25 via-yellow-950/20 to-card dark:from-amber-500/25 dark:via-yellow-950/50 dark:to-zinc-950",
-  marketing:
-    "from-fuchsia-500/25 via-purple-950/20 to-card dark:from-fuchsia-500/25 dark:via-purple-950/50 dark:to-zinc-950",
-  vendas:
+  comercial:
     "from-rose-500/25 via-red-950/20 to-card dark:from-rose-500/25 dark:via-red-950/50 dark:to-zinc-950",
-  desenvolvedor:
+  projetos:
+    "from-orange-500/25 via-amber-950/20 to-card dark:from-orange-500/25 dark:via-amber-950/50 dark:to-zinc-950",
+  gerenciamento:
     "from-indigo-500/25 via-violet-950/20 to-card dark:from-indigo-500/25 dark:via-violet-950/50 dark:to-zinc-950",
 };
 
