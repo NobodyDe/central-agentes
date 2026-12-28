@@ -1,13 +1,10 @@
 import { z } from "zod";
 
 export const AGENT_DEPARTMENTS = [
-  "financeiro",
-  "engenheiro",
-  "recursos_humanos",
-  "diretoria",
-  "marketing",
-  "vendas",
-  "desenvolvedor",
+  "corporativo",
+  "comercial",
+  "projetos",
+  "gerenciamento",
 ] as const;
 
 export const agentDepartmentSchema = z.enum(AGENT_DEPARTMENTS);
@@ -15,13 +12,10 @@ export const agentDepartmentSchema = z.enum(AGENT_DEPARTMENTS);
 export type AgentDepartment = z.infer<typeof agentDepartmentSchema>;
 
 export const AGENT_DEPARTMENT_LABELS: Record<AgentDepartment, string> = {
-  financeiro: "Financeiro",
-  engenheiro: "Engenheiro",
-  recursos_humanos: "Recursos Humanos",
-  diretoria: "Diretoria",
-  marketing: "Marketing",
-  vendas: "Vendas",
-  desenvolvedor: "Desenvolvedor",
+  corporativo: "Corporativo",
+  comercial: "Comercial",
+  projetos: "Projetos",
+  gerenciamento: "Gerenciamento",
 };
 
 const LOCAL_AVATAR_PATTERN = /^\/assets\/agents\/[a-zA-Z0-9._-]+$/;

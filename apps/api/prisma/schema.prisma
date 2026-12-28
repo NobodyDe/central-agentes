@@ -25,6 +25,16 @@ enum LlmCallStatus {
 }
 
 enum AgentDepartment {
+  corporativo
+  comercial
+  projetos
+  gerenciamento
+
+  @@map("AgentDirectorate")
+}
+
+// Diretorias antigas. Só existe para a coluna legada de Agent.
+enum LegacyAgentDepartment {
   financeiro
   engenheiro
   recursos_humanos
@@ -32,6 +42,8 @@ enum AgentDepartment {
   marketing
   vendas
   desenvolvedor
+
+  @@map("AgentDepartment")
 }
 
 model User {
@@ -48,16 +60,18 @@ model User {
 }
 
 model Agent {
-  id           String           @id @default(uuid(7))
-  name         String
-  description  String?
-  instructions String?
-  avatarUrl    String?          @map("avatar_url")
-  department   AgentDepartment?
-  modelId      String           @map("model_id")
-  ownerId      String           @map("owner_id")
-  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String                 @id @default(uuid(7))
+  name             String
+  description      String?
+  instructions     String?
+  avatarUrl        String?                @map("avatar_url")
+  department       AgentDepartment?       @map("directorate")
+  // A versão anterior da aplicação ainda lê esta coluna num rollback. Remover em outra migration.
+  legacyDepartment LegacyAgentDepartment? @map("department") @ignore
+  modelId          String                 @map("model_id")
+  ownerId          String                 @map("owner_id")
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   owner         User           @relation(fields: [ownerId], references: [id])
   conversations Conversation[]

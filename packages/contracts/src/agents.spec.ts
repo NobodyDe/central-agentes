@@ -25,6 +25,12 @@ describe("createAgentSchema", () => {
   });
 
   it("aceita diretoria válida ou null e rejeita inválida", () => {
+    expect(AGENT_DEPARTMENTS).toEqual([
+      "corporativo",
+      "comercial",
+      "projetos",
+      "gerenciamento",
+    ]);
     for (const dept of AGENT_DEPARTMENTS) {
       expect(AGENT_DEPARTMENT_LABELS[dept]).toBeTruthy();
       expect(
